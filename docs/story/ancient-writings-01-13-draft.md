@@ -114,7 +114,7 @@ Writing 13 opens a new question: the old account claims there was something the 
 
 > Four survivors were asked to describe the same evening.
 >
-> Their words matched until they reached the moment the figures appeared. Then each account turned toward a different event: a voice that was never heard, a doorway that was never built, a sky with no stars, and a room none of them could name.
+> Their words matched until they reached the moment the figures appeared. Then each account turned toward a different event: an event that none of the others remembered, a doorway that was never built, a sky with no stars, and a room none of them could name.
 >
 > The scribe preserved all four accounts.
 >
