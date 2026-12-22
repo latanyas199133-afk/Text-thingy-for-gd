@@ -8,11 +8,11 @@ namespace {
     using Clock = std::chrono::steady_clock;
 
     bool hasWhitespace(const std::string& text) {
-        return text.find_first_of(" \\t\\n") != std::string::npos;
+        return text.find_first_of(" \t\n") != std::string::npos;
     }
 
     bool endsWithSpace(const std::string& text) {
-        return !text.empty() && (text.back() == ' ' || text.back() == '\\t');
+        return !text.empty() && (text.back() == ' ' || text.back() == '\t');
     }
 
     bool looksLikeDestructiveCollapse(
@@ -86,12 +86,12 @@ class $modify(TextProtectorInput, CCTextInputNode) {
         int length
     ) {
         const auto now = Clock::now();
-        const auto current = this->getString();
+        const std::string current = this->getString().c_str();
 
         if (!m_fields->hasDeleteBurst ||
             now - m_fields->lastDeleteAt > std::chrono::milliseconds(800)) {
             m_fields->textBeforeDeleteBurst =
-                m_fields->lastGoodText.empty() ? current : m_fields->lastGoodText;
+                m_fields->lastGoodText.empty() ? std::string(current.c_str()) : m_fields->lastGoodText;
         }
 
         m_fields->hasDeleteBurst = true;
@@ -156,7 +156,7 @@ class $modify(TextProtectorInput, CCTextInputNode) {
             return;
         }
 
-        const auto current = this->getString();
+        const std::string current = this->getString().c_str();
         const auto now = Clock::now();
 
         // Android autocorrect can delete the old text and insert the corrected
