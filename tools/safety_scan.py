@@ -25,7 +25,22 @@ RISK_PATTERNS = {
         r"\b(?:ofstream|ifstream|fstream)\b",
         re.IGNORECASE,
     ),
-    "FILESYSTEM": re.compile(r"\bstd::filesystem\b|\bfilesystem::", re.IGNORECASE),
+    "FILESYSTEM": re.compile(
+        r"\bstd::filesystem\b|\bfilesystem::|"
+        r"\b(?:CCFileUtils|FileUtils)::|\bgetWritablePath\s*\(|"
+        r"\b(?:createDirectories|removeAll|copyFile|moveFile)\s*\(",
+        re.IGNORECASE,
+    ),
+    "DATABASE": re.compile(
+        r"\b(?:sqlite3_|sqlite_open|sqlite3_open|sqlite3_exec|"
+        r"NSUserDefaults|SharedPreferences|DataStore)\b",
+        re.IGNORECASE,
+    ),
+    "PLATFORM PERSISTENCE": re.compile(
+        r"\b(?:AAssetManager|ANativeActivity|JNIEnv|"
+        r"getFilesDir|getNoBackupFilesDir|openFileOutput)\b",
+        re.IGNORECASE,
+    ),
     "NETWORK": re.compile(
         r"\b(?:curl_easy_|socket\s*\(|connect\s*\(|send\s*\(|recv\s*\(|"
         r"URLRequest|CCHttpClient|HttpClient|web::request)\b",
