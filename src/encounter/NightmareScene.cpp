@@ -403,20 +403,19 @@ void NightmareScene::onReadWriting(CCObject*) {
     }
     const auto writing = static_cast<nightmare::AncientWriting>(m_selectedWriting);
     const bool firstRead = m_notebook.read(writing);
-    if (firstRead) {
-        const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1);
-        auto* writingPopup = FLAlertLayer::create(
-            heading.c_str(),
-            nightmare::ancientWritingTexts[index],
-            "CLOSE"
-        );
-        if (writingPopup) {
-            writingPopup->show();
-        } else if (m_resultLabel) {
-            m_resultLabel->setString("THE INSCRIPTION COULD NOT BE OPENED. YOUR DISCOVERY IS STILL RECORDED.");
+    const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1);
+    auto* writingPopup = FLAlertLayer::create(
+        heading.c_str(),
+        nightmare::ancientWritingTexts[index],
+        "CLOSE"
+    );
+    if (writingPopup) {
+        writingPopup->show();
+        if (!firstRead && m_resultLabel) {
+            m_resultLabel->setString("THIS INSCRIPTION IS ALREADY IN YOUR NOTES.");
         }
     } else if (m_resultLabel) {
-        m_resultLabel->setString("YOU HAVE ALREADY READ THIS ANCIENT WRITING.");
+        m_resultLabel->setString("THE INSCRIPTION COULD NOT BE OPENED. YOUR DISCOVERY IS STILL RECORDED.");
     }
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
