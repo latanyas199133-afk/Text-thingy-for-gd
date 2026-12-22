@@ -269,10 +269,8 @@ void NightmareScene::refreshAttackPresentation() {
                 if (m_resultLabel) m_resultLabel->setString("IT FOUND YOU.");
                 if (m_stability <= 0) {
                     m_controller.start(0x7E7E7u);
-                    m_stability = 3;
-                    m_lastResolvedAttack = 0;
+                    resetEncounterPresentation();
                     if (m_resultLabel) m_resultLabel->setString("THE SIGNAL STARTS AGAIN.");
-                    if (m_stabilityLabel) m_stabilityLabel->setString("SIGNAL STABILITY: ***");
                 }
                 if (m_stabilityLabel) { const std::string stars(m_stability, static_cast<char>(42)); m_stabilityLabel->setString((std::string("SIGNAL STABILITY: ") + stars).c_str()); }
             } else {
@@ -290,6 +288,31 @@ void NightmareScene::refreshAttackPresentation() {
     if (state.finished && m_resultLabel) {
         m_resultLabel->setString("IT DID NOT LEAVE.");
     }
+}
+
+void NightmareScene::resetEncounterPresentation() {
+    m_playerLane = 1;
+    m_stability = 3;
+    m_lastResolvedAttack = 0;
+    m_survivedAttacks = 0;
+    m_lastTeleportSlot = -1;
+    m_visualClock = 0.0f;
+    m_isLeaving = false;
+
+    if (m_stabilityLabel) {
+        m_stabilityLabel->setString("SIGNAL STABILITY: ***");
+    }
+    if (m_warningLabel) {
+        m_warningLabel->setString("MOVE. IT IS LISTENING.");
+        m_warningLabel->setColor({150, 35, 50});
+    }
+    if (m_entityMark) {
+        m_entityMark->setOpacity(0);
+    }
+    if (m_corruptionOverlay) {
+        m_corruptionOverlay->setOpacity(0);
+    }
+    positionPlayer();
 }
 
 void NightmareScene::positionPlayer() {
@@ -312,6 +335,8 @@ void NightmareScene::onMoveRight(CCObject*) {
 }
 
 void NightmareScene::onReturnToMenu(CCObject*) {
+    if (m_isLeaving) return;
+    m_isLeaving = true;
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
