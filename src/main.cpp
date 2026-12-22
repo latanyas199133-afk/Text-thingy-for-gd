@@ -5,7 +5,11 @@ using namespace geode::prelude;
 
 namespace {
     bool hasWhitespace(const std::string& text) {
-        return text.find_first_of(" \t\n") != std::string::npos;
+        return text.find_first_of(" \\t\\n") != std::string::npos;
+    }
+
+    bool endsWithSpace(const std::string& text) {
+        return !text.empty() && (text.back() == ' ' || text.back() == '\\t');
     }
 
     bool looksLikeDestructiveCollapse(
@@ -16,18 +20,14 @@ namespace {
             return false;
         }
 
-        // Some Android keyboards turn a double-space into a period and, in
-        // the affected GD field, the resulting value can become punctuation.
         if (incoming == "." || incoming == ".." || incoming == "...") {
             return true;
         }
 
-        // Do not interfere with ordinary multi-word edits.
         if (hasWhitespace(incoming)) {
             return false;
         }
 
-        // Catch a full-message autocorrect collapse to one short word.
         return incoming.size() <= 24 && incoming.size() * 2 < previous.size();
     }
 }
@@ -64,10 +64,41 @@ class $modify(TextProtectorInput, CCTextInputNode) {
         }
     }
 
+    // Catch the Android keyboard's double-space substitution before the
+    // native text field inserts the period. Returning true consumes the
+    // insertion, preventing the period from reaching the field.
+    bool onTextFieldInsertText(
+        cocos2d::CCTextFieldTTF* sender,
+        char const* text,
+        int length,
+        cocos2d::enumKeyCodes keyCodes
+    ) {
+        if (!m_fields->restoring && text && length > 0) {
+            const std::string inserted(text, static_cast<size_t>(length));
+            const std::string current = this->getString();
+
+            const bool periodInsertion = inserted == "." || inserted == ". ";
+            const bool followsSpace =
+                endsWithSpace(current) || endsWithSpace(m_fields->lastGoodText);
+
+            if (periodInsertion && followsSpace) {
+                const std::string& preserved =
+                    endsWithSpace(current) ? current : m_fields->lastGoodText;
+
+                if (!preserved.empty()) {
+                    log::info("GD Text Protector: intercepted Android double-space period");
+                    m_fields->restoring = true;
+                    CCTextInputNode::setString(preserved);
+                    m_fields->restoring = false;
+                }
+                return true;
+            }
+        }
+
+        return CCTextInputNode::onTextFieldInsertText(sender, text, length, keyCodes);
+    }
+
     void textChanged() {
-        // Android's native IME path can update CCTextFieldTTF directly,
-        // bypassing CCTextInputNode::setString. Therefore the recovery check
-        // must also run here, after the field has actually changed.
         CCTextInputNode::textChanged();
 
         if (m_fields->restoring) {
@@ -81,9 +112,6 @@ class $modify(TextProtectorInput, CCTextInputNode) {
             return;
         }
 
-        // Keep the most recent valid non-empty content. Empty intermediate
-        // IME states are ignored so a delete/insert replacement cannot erase
-        // the recovery point between callbacks.
         if (!current.empty()) {
             m_fields->lastGoodText = current;
         }
