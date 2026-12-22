@@ -12,17 +12,22 @@ namespace {
         const std::string& previous,
         const std::string& current
     ) {
-        // This deliberately targets the reported failure: a multi-word
-        // message suddenly becoming one short autocorrected word.
-        if (previous.size() < 10 || current.empty()) {
+        // Only recover when a multi-word message collapses to a tiny value.
+        if (previous.size() < 6 || current.empty() || !hasWhitespace(previous)) {
             return false;
         }
 
-        if (!hasWhitespace(previous) || hasWhitespace(current)) {
+        // Android keyboards can turn a double-space into a period. If that
+        // operation replaces the entire field, restore the message.
+        if (current == "." || current == ".." || current == "...") {
+            return true;
+        }
+
+        // Also catch the original failure: a long message becoming one word.
+        if (hasWhitespace(current) || previous.size() < 10) {
             return false;
         }
 
-        // Avoid restoring for small edits or ordinary word corrections.
         return current.size() + 4 < previous.size();
     }
 }
