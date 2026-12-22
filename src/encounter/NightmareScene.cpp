@@ -6,8 +6,6 @@
 
 using namespace geode::prelude;
 
-bool NightmareScene::s_isOpen = false;
-
 namespace {
 const char* stageName(nightmare::EncounterStage stage) {
     using nightmare::EncounterStage;
@@ -35,7 +33,7 @@ const char* laneName(int lane) {
 cocos2d::CCScene* NightmareScene::createScene() {
     // The menu callback can fire more than once during a transition.
     // Never stack multiple copies of the custom arena.
-    if (s_isOpen) {
+    if (!nightmare::SceneLifecycle::tryOpen()) {
         return nullptr;
     }
 
@@ -44,10 +42,9 @@ cocos2d::CCScene* NightmareScene::createScene() {
 
     if (!scene || !layer || !layer->init()) {
         CC_SAFE_DELETE(layer);
+        nightmare::SceneLifecycle::markClosed();
         return nullptr;
     }
-
-    s_isOpen = true;
     layer->autorelease();
     scene->addChild(layer);
     return scene;
@@ -334,14 +331,14 @@ void NightmareScene::onMoveRight(CCObject*) {
 }
 
 void NightmareScene::onReturnToMenu(CCObject*) {
-    if (m_isLeaving) return;
-    m_isLeaving = true;
+    if (!m_lifecycle.beginLeaving()) return;
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
     if (auto* director = CCDirector::sharedDirector()) {
         director->popScene();
     } else {
+        m_lifecycle.cancelLeaving();
         log::error("Nightmare Engine: director unavailable while returning to menu");
     }
 }
@@ -350,6 +347,6 @@ void NightmareScene::onExit() {
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
-    s_isOpen = false;
+    nightmare::SceneLifecycle::markClosed();
     CCLayerColor::onExit();
 }
