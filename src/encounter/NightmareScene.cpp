@@ -126,17 +126,25 @@ bool NightmareScene::init() {
         this->addChild(m_stabilityLabel);
     }
 
+    // Treat essential controls as required UI: if any allocation fails,
+    // abort scene initialization instead of leaving an unusable encounter.
     auto controls = CCMenu::create();
+    auto leftSprite = ButtonSprite::create("LEFT");
+    auto rightSprite = ButtonSprite::create("RIGHT");
+    if (!controls || !leftSprite || !rightSprite) {
+        return false;
+    }
+
     auto left = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("LEFT"),
-        this,
-        menu_selector(NightmareScene::onMoveLeft)
+        leftSprite, this, menu_selector(NightmareScene::onMoveLeft)
     );
     auto right = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("RIGHT"),
-        this,
-        menu_selector(NightmareScene::onMoveRight)
+        rightSprite, this, menu_selector(NightmareScene::onMoveRight)
     );
+    if (!left || !right) {
+        return false;
+    }
+
     left->setPosition({-65.0f, 0.0f});
     right->setPosition({65.0f, 0.0f});
     controls->addChild(left);
@@ -144,12 +152,19 @@ bool NightmareScene::init() {
     controls->setPosition({win.width / 2.0f, win.height * 0.10f});
     this->addChild(controls);
 
-    auto returnButton = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("RETURN"),
-        this,
-        menu_selector(NightmareScene::onReturnToMenu)
-    );
+    auto returnSprite = ButtonSprite::create("RETURN");
     auto returnMenu = CCMenu::create();
+    if (!returnSprite || !returnMenu) {
+        return false;
+    }
+
+    auto returnButton = CCMenuItemSpriteExtra::create(
+        returnSprite, this, menu_selector(NightmareScene::onReturnToMenu)
+    );
+    if (!returnButton) {
+        return false;
+    }
+
     returnMenu->addChild(returnButton);
     returnMenu->setPosition({win.width - 55.0f, win.height - 28.0f});
     this->addChild(returnMenu);
