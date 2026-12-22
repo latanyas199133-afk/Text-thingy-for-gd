@@ -228,16 +228,19 @@ bool NightmareScene::init() {
     compareMenu->setPosition({win.width * 0.78f, win.height * 0.065f});
     this->addChild(compareMenu, 10);
 
-    // A touch-driven analog joystick replaces the old left/right lane buttons.
-    m_joystickBase = CCLabelBMFont::create("O", "bigFont.fnt");
-    m_joystickKnob = CCLabelBMFont::create("O", "bigFont.fnt");
+    // A real drawn analog pad: translucent base, bright rim, and movable thumb.
+    m_joystickBase = CCDrawNode::create();
+    m_joystickKnob = CCDrawNode::create();
     if (!m_joystickBase || !m_joystickKnob) return false;
-    m_joystickBase->setScale(2.8f);
-    m_joystickBase->setOpacity(125);
-    m_joystickBase->setColor({100, 120, 145});
+    const cocos2d::ccColor4F padFill{0.12f, 0.18f, 0.25f, 0.34f};
+    const cocos2d::ccColor4F padRim{0.42f, 0.58f, 0.70f, 0.72f};
+    const cocos2d::ccColor4F thumbFill{0.42f, 0.76f, 0.86f, 0.88f};
+    m_joystickBase->drawDot({0.0f, 0.0f}, 48.0f, padFill);
+    m_joystickBase->drawSegment({-35.0f, 0.0f}, {35.0f, 0.0f}, 1.6f, padRim);
+    m_joystickBase->drawSegment({0.0f, -35.0f}, {0.0f, 35.0f}, 1.6f, padRim);
     m_joystickBase->setPosition({win.width * 0.15f, win.height * 0.17f});
-    m_joystickKnob->setScale(1.25f);
-    m_joystickKnob->setColor({170, 205, 220});
+    m_joystickKnob->drawDot({0.0f, 0.0f}, 14.0f, thumbFill);
+    m_joystickKnob->drawDot({0.0f, 0.0f}, 5.0f, padRim);
     m_joystickKnob->setPosition(m_joystickBase->getPosition());
     this->addChild(m_joystickBase, 20);
     this->addChild(m_joystickKnob, 21);
@@ -280,6 +283,14 @@ void NightmareScene::update(float deltaSeconds) {
         m_playerWorldPosition.y = std::max(80.0f, std::min(1420.0f, m_playerWorldPosition.y));
         m_playerLane = m_playerWorldPosition.x < 800.0f ? 0 : (m_playerWorldPosition.x > 1400.0f ? 2 : 1);
         positionPlayer();
+        const float magnitude = std::sqrt(m_joystickVector.x * m_joystickVector.x +
+                                          m_joystickVector.y * m_joystickVector.y);
+        if (m_playerMarker && magnitude > 0.12f) {
+            const float heading = std::atan2(m_joystickVector.y, m_joystickVector.x) * 57.2957795f;
+            m_playerMarker->setRotation(90.0f - heading);
+            m_playerMarker->setPosition({m_playerWorldPosition.x,
+                m_playerWorldPosition.y + std::sin(m_visualClock * 17.0f) * 2.0f * magnitude});
+        }
     }
     refreshNearbyWriting();
     const auto state = m_controller.snapshot();
@@ -459,9 +470,13 @@ bool NightmareScene::ccTouchBegan(CCTouch* touch, CCEvent*) {
     if (!touch || m_joystickTouch) return false;
     auto* director = CCDirector::sharedDirector();
     if (!director) return false;
-    const auto win = director->getWinSize();
     const auto point = touch->getLocation();
-    if (point.x > win.width * 0.34f || point.y > win.height * 0.34f) return false;
+    if (!m_joystickBase) return false;
+    const auto origin = m_joystickBase->getPosition();
+    const float dx = point.x - origin.x;
+    const float dy = point.y - origin.y;
+    // Only touches on the visible pad capture input; other screen controls remain usable.
+    if (dx * dx + dy * dy > 64.0f * 64.0f) return false;
     m_joystickTouch = touch;
     m_joystickVector = cocos2d::CCPoint(0.0f, 0.0f);
     if (m_joystickKnob && m_joystickBase) m_joystickKnob->setPosition(m_joystickBase->getPosition());
