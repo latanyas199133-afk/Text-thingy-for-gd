@@ -62,5 +62,5 @@ Host-side controller tests cover deterministic progression, delta-time clamping,
 ## Intended full-game direction
 
 - The target experience is true 3D exploration, with ancient writings discovered in-world.
-- The complete mystery contains exactly 63 distinct ancient writings. Each adds a different piece to a larger account that players reconstruct over time.
+- The complete mystery contains exactly 63 distinct ancient writings. The notebook tracks each separately, and the full account cannot be connected until all 63 have been discovered. Each adds a different piece to a larger account that players reconstruct over time.
 - The current prototype is still a 2D Cocos2d scene; true 3D rendering and world exploration are not implemented yet. The 63-entry collection and world architecture must be designed and validated before claiming these features are playable.
