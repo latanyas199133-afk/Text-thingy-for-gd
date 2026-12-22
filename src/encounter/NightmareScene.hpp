@@ -25,6 +25,7 @@ private:
     nightmare::EncounterController m_controller;
     cocos2d::CCLabelBMFont* m_stageLabel = nullptr;
     cocos2d::CCLabelBMFont* m_entityMark = nullptr;
+    cocos2d::CCLabelBMFont* m_corruptionOverlay = nullptr;
     cocos2d::CCLabelBMFont* m_warningLabel = nullptr;
     cocos2d::CCLabelBMFont* m_playerMarker = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
