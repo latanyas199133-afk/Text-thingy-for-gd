@@ -98,6 +98,41 @@ int main() {
     assert(!restarted.snapshot().attackActive);
     assert(restarted.consumeEvents().empty());
 
+    // Attack phases must be mutually exclusive and progress in order.
+    EncounterController phaseChecks;
+    phaseChecks.start(0xBEEFu);
+    bool reachedTelegraph = false;
+    for (int i = 0; i < 2000 && !reachedTelegraph; ++i) {
+        phaseChecks.update(0.05f);
+        const auto state = phaseChecks.snapshot();
+        assert(!(state.telegraphActive && state.attackActive));
+        reachedTelegraph = state.telegraphActive;
+    }
+    assert(reachedTelegraph);
+    const auto telegraphStart = phaseChecks.snapshot();
+    phaseChecks.update(std::numeric_limits<float>::quiet_NaN());
+    assert(phaseChecks.snapshot().telegraphActive);
+    assert(phaseChecks.snapshot().attackIndex == telegraphStart.attackIndex);
+
+    bool reachedAttack = false;
+    for (int i = 0; i < 40 && !reachedAttack; ++i) {
+        phaseChecks.update(0.05f);
+        const auto state = phaseChecks.snapshot();
+        assert(!(state.telegraphActive && state.attackActive));
+        reachedAttack = state.attackActive;
+    }
+    assert(reachedAttack);
+    assert(phaseChecks.snapshot().attackIndex == telegraphStart.attackIndex + 1u);
+
+    bool reachedRecovery = false;
+    for (int i = 0; i < 30 && !reachedRecovery; ++i) {
+        phaseChecks.update(0.05f);
+        const auto state = phaseChecks.snapshot();
+        assert(!(state.telegraphActive && state.attackActive));
+        reachedRecovery = !state.attackActive && !state.telegraphActive;
+    }
+    assert(reachedRecovery);
+
     // Event consumption is destructive and cannot replay stale events.
     EncounterController eventQueue;
     eventQueue.start(1u);
