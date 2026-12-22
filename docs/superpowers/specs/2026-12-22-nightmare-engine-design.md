@@ -33,7 +33,7 @@ Encounter stages:
 5. **The Hunt** — aggressive pursuit with short, tense attack windows.
 6. **Afterimage** — the entity disappears without a neat explanation.
 
-Attacks must have readable tells and be learnable, fair, and survivable. Randomness may vary timing and presentation, never create unavoidable hits.
+Attacks must have readable tells and be learnable, fair, and survivable. The first prototype uses three abstract lanes with LEFT/RIGHT movement controls: the warning names the target lane before the strike. The player has three points of signal stability. Randomness may vary timing and presentation, never create unavoidable hits.
 
 ## Goals
 
@@ -58,7 +58,7 @@ Attacks must have readable tells and be learnable, fair, and survivable. Randomn
 
 Use a dedicated menu button and a standalone custom scene. Do not attach encounter logic to PlayLayer and do not intercept normal level launches. Inspect Geode 5.8.2 headers and version-matched examples for the exact menu hook, scene creation, transitions, node ownership, scheduling, and audio APIs. Record verified signatures before implementing them.
 
-The standalone scene should own its controller, visuals, audio handles, and transient state. It must clean up all callbacks, nodes, and audio on close, scene transition, or destruction. If a real Geometry Dash player avatar/physics simulation cannot be added safely without entering ordinary gameplay, start with a self-contained arena presentation and a clearly defined player interaction model rather than secretly modifying normal levels.
+The standalone scene should own its controller, visuals, audio handles, and transient state. It must clean up all callbacks, nodes, and audio on close, scene transition, or destruction. The first interaction model is a three-lane dodge arena controlled by LEFT/RIGHT buttons, deliberately independent of normal Geometry Dash player physics. This keeps the encounter self-contained rather than secretly modifying normal levels.
 
 ## Builder-owned implementation decisions
 
