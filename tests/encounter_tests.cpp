@@ -198,29 +198,34 @@ int main() {
     }
     assert(sawWarning && sawAttack && sawRecovery);
 
-    // Mystery notebook: all evidence is ancient writing; comparisons
-    // require multiple readings and all chapter state remains transient.
+    // The opening writing is only one piece. The full account cannot
+    // be reconstructed until every ancient fragment has been found.
     nightmare::MysteryNotebook notebook;
     using nightmare::AncientWriting;
     using nightmare::Deduction;
     assert(notebook.readCount() == 0);
-    assert(!notebook.formDeduction(Deduction::SharedWitness));
+    assert(!notebook.connectStory());
     assert(notebook.read(AncientWriting::FirstAccount));
     assert(!notebook.read(AncientWriting::FirstAccount));
     assert(notebook.readCount() == 1);
-    assert(!notebook.formDeduction(Deduction::SharedWitness));
-    assert(notebook.read(AncientWriting::SecondFragment));
-    assert(notebook.readCount() == 2);
-    assert(notebook.formDeduction(Deduction::SharedWitness));
-    assert(notebook.hasDeduction(Deduction::SharedWitness));
-    assert(!notebook.formDeduction(Deduction::SharedWitness));
+    assert(!notebook.connectStory());
+    assert(!notebook.storyConnected());
     assert(notebook.read(AncientWriting::ThirdFragment));
+    assert(notebook.readCount() == 2);
+    assert(!notebook.connectStory());
+    assert(!notebook.storyConnected());
+    assert(notebook.read(AncientWriting::SecondFragment));
     assert(notebook.readCount() == 3);
+    assert(notebook.connectStory());
+    assert(notebook.storyConnected());
+    assert(notebook.hasDeduction(Deduction::ReconstructedAccount));
+    assert(!notebook.connectStory());
     assert(!notebook.read(static_cast<AncientWriting>(255)));
     notebook.reset();
     assert(notebook.readCount() == 0);
     assert(!notebook.hasRead(AncientWriting::FirstAccount));
-    assert(!notebook.hasDeduction(Deduction::SharedWitness));
+    assert(!notebook.storyConnected());
+    assert(!notebook.hasDeduction(Deduction::ReconstructedAccount));
 
     std::cout << "EncounterController tests passed\n";
     return 0;
