@@ -1,9 +1,9 @@
 #include "encounter/EncounterController.hpp"
 
 #include <cassert>
-#include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <vector>
 
 using nightmare::EncounterController;
 using nightmare::EncounterEvent;
@@ -12,14 +12,13 @@ using nightmare::EncounterStage;
 int main() {
     EncounterController first;
     EncounterController second;
-
     first.start(12345u);
     second.start(12345u);
 
     assert(first.snapshot().stage == EncounterStage::Signal);
     assert(!first.snapshot().finished);
 
-    // Identical seeds and time steps must produce identical snapshots/events.
+    // Same seed and frame timeline must produce the same events and state.
     for (int i = 0; i < 600; ++i) {
         first.update(1.0f / 60.0f);
         second.update(1.0f / 60.0f);
@@ -30,13 +29,13 @@ int main() {
         assert(first.consumeEvents() == second.consumeEvents());
     }
 
-    // A huge frame delta must be clamped, not skip the warning window.
+    // Large frame stalls are clamped so warning windows cannot be skipped.
     EncounterController clamped;
     clamped.start(1u);
     clamped.update(1000.0f);
     assert(clamped.snapshot().elapsedSeconds <= 0.1001f);
 
-    // Reset must return every observable field to its initial state.
+    // Reset clears all transient encounter state and queued events.
     clamped.reset();
     const auto reset = clamped.snapshot();
     assert(reset.stage == EncounterStage::Signal);
@@ -48,11 +47,61 @@ int main() {
     assert(!reset.finished);
     assert(clamped.consumeEvents().empty());
 
-    // Progress far enough to leave the opening stage, then verify restart.
-    for (int i = 0; i < 600; ++i) clamped.update(1.0f / 60.0f);
-    assert(clamped.snapshot().stage != EncounterStage::Signal);
-    clamped.reset();
-    assert(clamped.snapshot().stage == EncounterStage::Signal);
+    // Reset works from every reachable stage, not just the opening state.
+    const EncounterStage stages[] = {
+        EncounterStage::Signal,
+        EncounterStage::FirstContact,
+        EncounterStage::Collapse,
+        EncounterStage::Corruption,
+        EncounterStage::Hunt,
+        EncounterStage::Afterimage,
+        EncounterStage::Finished
+    };
+    for (const auto target : stages) {
+        EncounterController controller;
+        controller.start(77u);
+        for (int i = 0; i < 6000 && controller.snapshot().stage != target; ++i) {
+            controller.update(0.1f);
+        }
+        assert(controller.snapshot().stage == target);
+        controller.reset();
+        assert(controller.snapshot().stage == EncounterStage::Signal);
+        assert(controller.snapshot().elapsedSeconds == 0.0f);
+        assert(controller.snapshot().attackIndex == 0);
+        assert(!controller.snapshot().finished);
+        assert(controller.consumeEvents().empty());
+    }
+
+    // Full run: stages finish in order and every attack has a warning first.
+    EncounterController fullRun;
+    fullRun.start(0xC0FFEEu);
+    std::vector<EncounterEvent> events;
+    for (int i = 0; i < 5000 && !fullRun.snapshot().finished; ++i) {
+        fullRun.update(0.05f);
+        auto next = fullRun.consumeEvents();
+        events.insert(events.end(), next.begin(), next.end());
+    }
+    assert(fullRun.snapshot().stage == EncounterStage::Finished);
+    assert(fullRun.snapshot().finished);
+    assert(fullRun.snapshot().attackIndex > 0);
+
+    bool sawWarning = false;
+    bool sawAttack = false;
+    bool sawRecovery = false;
+    for (const auto event : events) {
+        if (event == EncounterEvent::ShowTelegraph) {
+            sawWarning = true;
+            sawAttack = false;
+            sawRecovery = false;
+        } else if (event == EncounterEvent::BeginAttack) {
+            assert(sawWarning);
+            sawAttack = true;
+        } else if (event == EncounterEvent::EndAttack) {
+            assert(sawAttack);
+            sawRecovery = true;
+        }
+    }
+    assert(sawWarning && sawAttack && sawRecovery);
 
     std::cout << "EncounterController tests passed\n";
     return 0;
