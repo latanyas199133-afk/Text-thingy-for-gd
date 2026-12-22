@@ -120,7 +120,7 @@ bool NightmareScene::init() {
         this->addChild(m_resultLabel);
     }
 
-    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/3", "bigFont.fnt");
+    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/63", "bigFont.fnt");
     if (m_notebookLabel) {
         m_notebookLabel->setScale(0.32f);
         m_notebookLabel->setColor({135, 155, 165});
@@ -386,7 +386,7 @@ void NightmareScene::onReadFirstWriting(CCObject*) {
     }
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3").c_str());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63").c_str());
     }
 }
 
@@ -399,7 +399,7 @@ void NightmareScene::onReadSecondWriting(CCObject*) {
     }
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3").c_str());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63").c_str());
     }
 }
 
@@ -412,7 +412,7 @@ void NightmareScene::onReadThirdWriting(CCObject*) {
     }
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3").c_str());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63").c_str());
     }
 }
 
