@@ -23,7 +23,7 @@ public:
     void onConnectStory(cocos2d::CCObject*);
 
 private:
-    void refreshStageText();
+    void refreshStageText();\n    void refreshWritingSelection();
     void refreshAttackPresentation();
     void positionPlayer();
     int laneForAttack(std::uint32_t attackIndex) const;
@@ -37,7 +37,7 @@ private:
     cocos2d::CCLabelBMFont* m_playerMarker = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
     cocos2d::CCLabelBMFont* m_stabilityLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;\n    cocos2d::CCLabelBMFont* m_writingSelectionLabel = nullptr;\n    int m_selectedWriting = 0;
     int m_playerLane = 1;
     int m_stability = 3;
     std::uint32_t m_lastResolvedAttack = 0;
