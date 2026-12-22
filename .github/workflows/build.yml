@@ -5,6 +5,10 @@ on:
     branches: ["nightmare-engine-prototype"]
   workflow_dispatch:
 
+concurrency:
+  group: nightmare-engine-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
