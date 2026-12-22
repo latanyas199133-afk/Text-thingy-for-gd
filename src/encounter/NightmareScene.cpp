@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 using namespace geode::prelude;
 
@@ -197,11 +198,12 @@ void NightmareScene::refreshAttackPresentation() {
                     m_stability = 3;
                     m_lastResolvedAttack = 0;
                     if (m_resultLabel) m_resultLabel->setString("THE SIGNAL STARTS AGAIN.");
+                    if (m_stabilityLabel) m_stabilityLabel->setString("SIGNAL STABILITY: ***");
                 }
-                if (m_stabilityLabel) m_stabilityLabel->setString("SIGNAL STABILITY: **");
+                if (m_stabilityLabel) { const std::string stars(m_stability, static_cast<char>(42)); m_stabilityLabel->setString((std::string("SIGNAL STABILITY: ") + stars).c_str()); }
             } else {
                 ++m_survivedAttacks;
-                if (m_resultLabel) m_resultLabel->setString("IT MISSED. FOR NOW.");
+                if (m_resultLabel) { const auto message = std::string("IT MISSED. FOR NOW. SURVIVED: ") + std::to_string(m_survivedAttacks); m_resultLabel->setString(message.c_str()); }
             }
         }
     } else {
