@@ -420,7 +420,7 @@ void NightmareScene::onConnectStory(CCObject*) {
     const bool formed = m_notebook.connectStory();
     if (m_resultLabel) {
         if (formed) {
-            m_resultLabel->setString("THE FRAGMENTS FORM ONE ACCOUNT...\\nBUT THE STORY IS STILL INCOMPLETE. WHO WERE THEY, AND WHY DID THEY COME?");
+            m_resultLabel->setString("THE FRAGMENTS FORM ONE ACCOUNT...\nBUT THE STORY IS STILL INCOMPLETE. WHO WERE THEY, AND WHY DID THEY COME?");
         } else if (m_notebook.readCount() < 3) {
             m_resultLabel->setString("THE ACCOUNT IS INCOMPLETE. FIND THE OTHER ANCIENT WRITINGS BEFORE CONNECTING THE STORY.");
         } else {
