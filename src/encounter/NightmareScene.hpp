@@ -17,6 +17,8 @@ public:
     void onMoveRight(cocos2d::CCObject*);
 
 private:
+    static bool s_isOpen;
+
     void refreshStageText();
     void refreshAttackPresentation();
     void positionPlayer();
