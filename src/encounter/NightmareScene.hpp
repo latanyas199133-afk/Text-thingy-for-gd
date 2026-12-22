@@ -4,7 +4,9 @@
 
 #include "EncounterController.hpp"
 #include "MysteryNotebook.hpp"
-#include "SceneLifecycle.hpp"\n\n#include <vector>
+#include "SceneLifecycle.hpp"
+
+#include <vector>
 
 class NightmareScene final : public cocos2d::CCLayerColor {
 public:
