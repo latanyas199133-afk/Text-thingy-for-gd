@@ -198,24 +198,25 @@ int main() {
     }
     assert(sawWarning && sawAttack && sawRecovery);
 
-    // The opening writing is only one piece. The full account cannot
-    // be reconstructed until every ancient fragment has been found.
+    // All 63 writings are individually tracked. The account cannot be
+    // connected until every fragment has been discovered.
     nightmare::MysteryNotebook notebook;
     using nightmare::AncientWriting;
     using nightmare::Deduction;
+    assert(nightmare::MysteryNotebook::writingCount == 63);
     assert(notebook.readCount() == 0);
     assert(!notebook.connectStory());
     assert(notebook.read(AncientWriting::FirstAccount));
     assert(!notebook.read(AncientWriting::FirstAccount));
-    assert(notebook.readCount() == 1);
-    assert(!notebook.connectStory());
-    assert(!notebook.storyConnected());
     assert(notebook.read(AncientWriting::ThirdFragment));
-    assert(notebook.readCount() == 2);
-    assert(!notebook.connectStory());
-    assert(!notebook.storyConnected());
     assert(notebook.read(AncientWriting::SecondFragment));
     assert(notebook.readCount() == 3);
+    assert(!notebook.connectStory());
+    assert(!notebook.storyConnected());
+    for (std::uint8_t id = 3; id < 63; ++id) {
+        assert(notebook.read(static_cast<AncientWriting>(id)));
+    }
+    assert(notebook.readCount() == 63);
     assert(notebook.connectStory());
     assert(notebook.storyConnected());
     assert(notebook.hasDeduction(Deduction::ReconstructedAccount));
