@@ -3,6 +3,7 @@
 #include <Geode/Geode.hpp>
 
 #include "EncounterController.hpp"
+#include "HorrorAI.hpp"
 #include "MysteryNotebook.hpp"
 #include "SceneLifecycle.hpp"
 
@@ -31,11 +32,11 @@ private:
     void refreshAttackPresentation();
     void positionPlayer();
     int laneForAttack(std::uint32_t attackIndex) const;
-    void placeHorrorAtUnexpectedPosition();
     void updateEntityAI(float deltaSeconds, nightmare::EncounterStage stage);
     void buildWorldBackdrop();
 
     nightmare::EncounterController m_controller;
+    nightmare::HorrorAI m_horrorAI;
     nightmare::MysteryNotebook m_notebook;
     cocos2d::CCLabelBMFont* m_stageLabel = nullptr;
     cocos2d::CCDrawNode* m_entityMark = nullptr;
@@ -53,21 +54,17 @@ private:
     std::vector<cocos2d::CCLabelBMFont*> m_writingMarkers;
     cocos2d::CCPoint m_playerWorldPosition{1100.0f, 900.0f};
     cocos2d::CCPoint m_joystickVector{0.0f, 0.0f};
+    cocos2d::CCPoint m_playerFacing{0.0f, -1.0f};
     cocos2d::CCTouch* m_joystickTouch = nullptr;
     int m_nearbyWriting = -1;
     int m_playerLane = 1;
     int m_stability = 3;
     std::uint32_t m_lastResolvedAttack = 0;
     std::uint32_t m_survivedAttacks = 0;
-    std::uint32_t m_glitchRandomState = 0x91E10DA5u;
-    float m_nextGlitchTeleport = 0.0f;
     float m_visualClock = 0.0f;
-    float m_entityDecisionTimer = 1.0f;
-    float m_entityLungeTimer = 0.0f;
     float m_entityOpacity = 0.0f;
     cocos2d::CCPoint m_entityWorldPosition{1650.0f, 1080.0f};
     cocos2d::CCPoint m_previousPlayerPosition{1100.0f, 900.0f};
-    std::uint32_t m_entityBehaviorState = 0;
     nightmare::SceneLifecycle m_lifecycle;
 
     void resetEncounterPresentation();
