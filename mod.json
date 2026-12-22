@@ -1,0 +1,11 @@
+{
+  "geode": "5.8.2",
+  "gd": {
+    "android": "2.2081"
+  },
+  "id": "latanyas.text-protector",
+  "name": "GD Text Protector",
+  "version": "v0.1.0",
+  "developer": "latanyas199133-afk",
+  "description": "Protects Geometry Dash text fields from destructive autocorrect text replacement."
+}
