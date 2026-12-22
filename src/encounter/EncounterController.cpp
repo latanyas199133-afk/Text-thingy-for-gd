@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace nightmare {
 namespace {
@@ -112,6 +113,7 @@ void EncounterController::advance(float deltaSeconds) {
             m_state.telegraphActive = false;
             m_state.attackActive = true;
             m_attackRemaining = kAttackDuration;
+            ++m_state.attackIndex;
             m_events.push_back(EncounterEvent::BeginAttack);
         }
     } else if (m_state.attackActive) {
@@ -123,11 +125,13 @@ void EncounterController::advance(float deltaSeconds) {
         }
     } else if (m_recoveryRemaining > 0.0f) {
         m_recoveryRemaining -= deltaSeconds;
+        if (m_recoveryRemaining <= 0.0f) {
+            scheduleNextAttack();
+        }
     } else if (m_state.stageElapsedSeconds >= m_nextAttackAt) {
         m_state.telegraphActive = true;
         m_telegraphRemaining = kTelegraphDuration;
         m_events.push_back(EncounterEvent::ShowTelegraph);
-        scheduleNextAttack();
     }
 }
 
