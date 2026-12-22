@@ -134,8 +134,8 @@ bool NightmareScene::init() {
         drawPolygon(m_entityMark, {{-5, 76}, {4, 67}, {0, 58}}, redInk);
         drawPolygon(m_entityMark, {{-2, -73}, {9, -65}, {4, -55}}, violetInk);
         m_entityMark->setOpacity(0);
-        m_entityMark->setPosition({win.width * 0.72f, win.height * 0.58f});
-        this->addChild(m_entityMark, 5);
+        m_entityMark->setPosition(m_entityWorldPosition);
+
     }
 
     m_warningLabel = CCLabelBMFont::create("MOVE. IT IS LISTENING.", "bigFont.fnt");
@@ -149,6 +149,8 @@ bool NightmareScene::init() {
     m_worldLayer = CCNode::create();
     if (!m_worldLayer) return false;
     this->addChild(m_worldLayer, 1);
+    buildWorldBackdrop();
+    if (m_entityMark) m_worldLayer->addChild(m_entityMark, 5);
 
     // A more readable little explorer: hood, scarf, jacket, pack, gloves and boots.
     m_playerMarker = CCNode::create();
@@ -200,6 +202,7 @@ bool NightmareScene::init() {
     }
 
     m_playerWorldPosition = cocos2d::CCPoint(1100.0f, 900.0f);
+    m_previousPlayerPosition = m_playerWorldPosition;
     for (int i = 0; i < 63; ++i) {
         const int column = i % 9;
         const int row = i / 9;
@@ -346,12 +349,12 @@ void NightmareScene::update(float deltaSeconds) {
     refreshAttackPresentation();
 
     if (state.attackActive) {
-        this->setColor({42, 0, 12});
+        this->setColor({78, 28, 43});
     } else if (state.stage >= nightmare::EncounterStage::Collapse &&
                std::sin(m_visualClock * 17.0f) > 0.88f) {
-        this->setColor({28, 0, 20});
+        this->setColor({68, 35, 64});
     } else {
-        this->setColor({5, 3, 12});
+        this->setColor({112, 91, 75});
     }
 
     if (m_corruptionOverlay) {
@@ -364,20 +367,21 @@ void NightmareScene::update(float deltaSeconds) {
         }
     }
 
+    updateEntityAI(std::min(std::max(deltaSeconds, 0.0f), 0.05f), state.stage);
     if (m_entityMark) {
-        if (state.stage >= nightmare::EncounterStage::FirstContact &&
-            state.stage <= nightmare::EncounterStage::Hunt) {
-            const float pulse = 0.20f + 0.42f * std::abs(std::sin(m_visualClock * 8.7f));
-            const float stutter = std::sin(m_visualClock * 31.0f) > 0.72f ? 0.10f : 1.0f;
-            m_entityMark->setOpacity(static_cast<GLubyte>(pulse * stutter * 255.0f));
-            const float distortion = std::sin(m_visualClock * 19.0f);
-            m_entityMark->setScaleX(1.75f + distortion * 0.28f);
-            m_entityMark->setScaleY(1.85f - distortion * 0.17f);
-            if (m_visualClock >= m_nextGlitchTeleport) {
-                placeHorrorAtUnexpectedPosition();
-            }
-        } else {
+        const bool active = state.stage >= nightmare::EncounterStage::FirstContact &&
+                            state.stage <= nightmare::EncounterStage::Hunt;
+        if (!active) {
             m_entityMark->setOpacity(0);
+        } else {
+            const float pulse = 0.30f + 0.42f * std::abs(std::sin(m_visualClock * 8.7f));
+            const float stutter = std::sin(m_visualClock * 31.0f) > 0.72f ? 0.04f : 1.0f;
+            m_entityMark->setOpacity(static_cast<GLubyte>(m_entityOpacity * pulse * stutter * 255.0f));
+            const float distortion = std::sin(m_visualClock * 19.0f);
+            m_entityMark->setScaleX(1.45f + distortion * 0.38f);
+            m_entityMark->setScaleY(1.55f - distortion * 0.31f);
+            m_entityMark->setPosition(m_entityWorldPosition);
+            m_entityMark->setRotation(std::sin(m_visualClock * 4.7f) * 5.0f);
         }
     }
 }
@@ -464,17 +468,150 @@ void NightmareScene::resetEncounterPresentation() {
 }
 
 void NightmareScene::placeHorrorAtUnexpectedPosition() {
-    auto* director = CCDirector::sharedDirector();
-    if (!director || !m_entityMark) return;
+    if (!m_entityMark) return;
     auto nextUnit = [this]() {
         m_glitchRandomState = m_glitchRandomState * 1664525u + 1013904223u;
         return static_cast<float>((m_glitchRandomState >> 8) & 0x00FFFFFFu) / 16777215.0f;
     };
-    const auto win = director->getWinSize();
-    const float x = win.width * (0.12f + nextUnit() * 0.76f);
-    const float y = win.height * (0.30f + nextUnit() * 0.48f);
-    m_entityMark->setPosition({x, y});
-    m_nextGlitchTeleport = m_visualClock + 0.38f + nextUnit() * 3.25f;
+    // It never chooses a simple fixed lane. It reappears at an irregular
+    // distance and angle from the explorer, sometimes uncomfortably close.
+    const float angle = nextUnit() * 6.2831853f;
+    const float distance = 250.0f + nextUnit() * 650.0f;
+    m_entityWorldPosition = {
+        std::max(100.0f, std::min(2100.0f, m_playerWorldPosition.x + std::cos(angle) * distance)),
+        std::max(100.0f, std::min(1400.0f, m_playerWorldPosition.y + std::sin(angle) * distance))
+    };
+    m_entityMark->setPosition(m_entityWorldPosition);
+    m_nextGlitchTeleport = m_visualClock + 1.4f + nextUnit() * 4.6f;
+    m_entityDecisionTimer = 1.1f + nextUnit() * 2.4f;
+}
+
+void NightmareScene::buildWorldBackdrop() {
+    if (!m_worldLayer) return;
+    auto* terrain = cocos2d::CCDrawNode::create();
+    if (!terrain) return;
+    const cocos2d::ccColor4F ground{0.16f, 0.20f, 0.17f, 1.0f};
+    const cocos2d::ccColor4F earth{0.25f, 0.19f, 0.15f, 1.0f};
+    const cocos2d::ccColor4F stone{0.31f, 0.32f, 0.29f, 1.0f};
+    const cocos2d::ccColor4F stoneDark{0.17f, 0.20f, 0.20f, 1.0f};
+    const cocos2d::ccColor4F moss{0.20f, 0.31f, 0.22f, 1.0f};
+    const cocos2d::ccColor4F glow{0.35f, 0.53f, 0.49f, 0.28f};
+    const cocos2d::ccColor4F bark{0.13f, 0.12f, 0.10f, 1.0f};
+    const cocos2d::ccColor4F leaf{0.12f, 0.25f, 0.20f, 1.0f};
+    drawPolygon(terrain, {{0,0},{2200,0},{2200,1500},{0,1500}}, ground);
+    // Uneven distant ridges and a muted twilight sky band.
+    drawPolygon(terrain, {{0,1040},{260,1190},{520,1080},{810,1260},{1080,1110},
+                          {1380,1280},{1660,1100},{1930,1210},{2200,1080},{2200,1500},{0,1500}},
+                stoneDark);
+    drawPolygon(terrain, {{0,0},{2200,0},{2200,520},{1900,470},{1600,560},
+                          {1300,450},{980,540},{650,440},{330,520},{0,430}}, earth);
+    // A broad, winding worn path gives the world readable color and direction.
+    drawPolygon(terrain, {{0,600},{430,690},{790,640},{1080,760},{1390,690},
+                          {1740,800},{2200,720},{2200,500},{1750,580},{1400,490},
+                          {1080,570},{760,470},{420,530},{0,450}}, earth);
+    drawPolygon(terrain, {{0,625},{430,715},{790,665},{1080,785},{1390,715},
+                          {1740,825},{2200,745},{2200,715},{1740,790},{1390,680},
+                          {1080,750},{790,620},{430,670},{0,580}}, moss);
+    // Ruined walls, broken pillars, and lintels.
+    for (int i = 0; i < 5; ++i) {
+        const float x = 260.0f + i * 390.0f;
+        drawPolygon(terrain, {{x,820},{x+72,820},{x+72,1080},{x,1080}}, stone);
+        drawPolygon(terrain, {{x-14,1080},{x+86,1080},{x+75,1102},{x-4,1102}}, stoneDark);
+        drawPolygon(terrain, {{x+10,850},{x+24,850},{x+24,1040},{x+10,1040}}, glow);
+        if (i != 2) drawPolygon(terrain, {{x-28,1080},{x+110,1080},{x+94,1120},{x-12,1120}}, stoneDark);
+    }
+    drawPolygon(terrain, {{190,1110},{520,1110},{520,1155},{190,1155}}, stone);
+    drawPolygon(terrain, {{1660,1040},{1960,1040},{1960,1080},{1660,1080}}, stone);
+    // Tree trunks and layered canopies frame the clearing.
+    for (int i = 0; i < 12; ++i) {
+        const float x = 70.0f + i * 185.0f;
+        const float y = 930.0f + (i % 3) * 90.0f;
+        drawPolygon(terrain, {{x-12,y-120},{x+12,y-120},{x+18,y+40},{x-18,y+40}}, bark);
+        terrain->drawDot({x,y+65}, 55.0f, leaf);
+        terrain->drawDot({x-28,y+34}, 38.0f, leaf);
+        terrain->drawDot({x+31,y+38}, 42.0f, leaf);
+        terrain->drawSegment({x-9,y-5},{x-48,y+35},5.0f,bark);
+        terrain->drawSegment({x+8,y+3},{x+49,y+44},5.0f,bark);
+    }
+    // Mossy stones and scattered pale grass tufts break up the ground plane.
+    for (int i = 0; i < 28; ++i) {
+        const float x = 55.0f + static_cast<float>((i * 173) % 2070);
+        const float y = 70.0f + static_cast<float>((i * 97) % 390);
+        terrain->drawDot({x,y}, 8.0f + static_cast<float>(i % 5) * 3.0f, moss);
+        terrain->drawSegment({x-5,y+2},{x-13,y+12},2.0f,glow);
+        terrain->drawSegment({x+3,y+1},{x+10,y+14},2.0f,glow);
+    }
+    m_worldLayer->addChild(terrain, 0);
+}
+
+void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStage stage) {
+    const bool active = stage >= nightmare::EncounterStage::FirstContact &&
+                        stage <= nightmare::EncounterStage::Hunt;
+    if (!active || !m_entityMark) {
+        m_entityOpacity = 0.0f;
+        return;
+    }
+    auto nextUnit = [this]() {
+        m_glitchRandomState = m_glitchRandomState * 1664525u + 1013904223u;
+        return static_cast<float>((m_glitchRandomState >> 8) & 0x00FFFFFFu) / 16777215.0f;
+    };
+    const float dx = m_playerWorldPosition.x - m_entityWorldPosition.x;
+    const float dy = m_playerWorldPosition.y - m_entityWorldPosition.y;
+    const float distance = std::sqrt(dx * dx + dy * dy);
+    const float playerDx = m_playerWorldPosition.x - m_previousPlayerPosition.x;
+    const float playerDy = m_playerWorldPosition.y - m_previousPlayerPosition.y;
+    const float playerSpeed = std::sqrt(playerDx * playerDx + playerDy * playerDy) /
+                              std::max(deltaSeconds, 0.001f);
+    m_previousPlayerPosition = m_playerWorldPosition;
+
+    // States: 0 = distant observation, 1 = stalking, 2 = brief lunge,
+    // 3 = vanishing/repositioning. Its choices react to player distance and motion.
+    m_entityDecisionTimer -= deltaSeconds;
+    m_entityLungeTimer = std::max(0.0f, m_entityLungeTimer - deltaSeconds);
+    if (distance > 900.0f) {
+        m_entityBehaviorState = 0;
+        m_entityOpacity = std::min(0.72f, m_entityOpacity + deltaSeconds * 0.7f);
+    } else if (distance > 340.0f) {
+        m_entityBehaviorState = 1;
+        m_entityOpacity = std::min(0.92f, m_entityOpacity + deltaSeconds * 0.9f);
+        // It closes the gap slowly, but shifts sideways if the player is moving toward it.
+        float moveX = dx / std::max(distance, 1.0f);
+        float moveY = dy / std::max(distance, 1.0f);
+        if (playerSpeed > 45.0f && m_entityDecisionTimer < 0.0f) {
+            const float side = nextUnit() > 0.5f ? 1.0f : -1.0f;
+            const float oldX = moveX;
+            moveX = -moveY * side * 0.72f + oldX * 0.28f;
+            moveY = oldX * side * 0.72f + moveY * 0.28f;
+            m_entityDecisionTimer = 0.8f + nextUnit() * 1.6f;
+        }
+        m_entityWorldPosition.x += moveX * 54.0f * deltaSeconds;
+        m_entityWorldPosition.y += moveY * 54.0f * deltaSeconds;
+    } else if (distance > 190.0f) {
+        m_entityBehaviorState = 2;
+        m_entityOpacity = std::min(1.0f, m_entityOpacity + deltaSeconds * 1.8f);
+        // A short, unnerving approach, then it abandons the attack.
+        m_entityWorldPosition.x += dx / std::max(distance, 1.0f) * 115.0f * deltaSeconds;
+        m_entityWorldPosition.y += dy / std::max(distance, 1.0f) * 115.0f * deltaSeconds;
+        if (m_entityLungeTimer <= 0.0f) m_entityLungeTimer = 0.65f;
+        if (m_entityDecisionTimer <= 0.0f || m_entityLungeTimer < 0.12f) {
+            m_entityBehaviorState = 3;
+            m_entityOpacity = 0.0f;
+            placeHorrorAtUnexpectedPosition();
+            m_entityDecisionTimer = 1.4f + nextUnit() * 2.0f;
+            m_entityLungeTimer = 0.0f;
+        }
+    } else {
+        // It refuses to stay where the player can understand its shape or distance.
+        m_entityBehaviorState = 3;
+        m_entityOpacity = std::max(0.0f, m_entityOpacity - deltaSeconds * 5.0f);
+        if (m_entityDecisionTimer <= 0.0f) {
+            placeHorrorAtUnexpectedPosition();
+            m_entityDecisionTimer = 1.0f + nextUnit() * 2.5f;
+        }
+    }
+    m_entityWorldPosition.x = std::max(90.0f, std::min(2110.0f, m_entityWorldPosition.x));
+    m_entityWorldPosition.y = std::max(90.0f, std::min(1410.0f, m_entityWorldPosition.y));
+    if (m_entityDecisionTimer < -3.0f) m_entityDecisionTimer = 0.4f + nextUnit() * 1.8f;
 }
 
 void NightmareScene::positionPlayer() {
