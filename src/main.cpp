@@ -13,24 +13,32 @@ class $modify(NightmareMenuLayer, MenuLayer) {
             return false;
         }
 
-        auto sprite = ButtonSprite::create("NIGHTMARE ENGINE");
-        if (!sprite) {
-            log::error("Nightmare Engine: could not create menu button sprite");
+        auto* director = CCDirector::sharedDirector();
+        if (!director) {
+            log::error("Nightmare Engine: director unavailable; menu entry skipped");
             return true;
         }
 
-        auto button = CCMenuItemSpriteExtra::create(
+        auto* sprite = ButtonSprite::create("NIGHTMARE ENGINE");
+        auto* menu = CCMenu::create();
+        if (!sprite || !menu) {
+            log::error("Nightmare Engine: could not create menu controls");
+            return true;
+        }
+
+        auto* button = CCMenuItemSpriteExtra::create(
             sprite,
             this,
             menu_selector(NightmareMenuLayer::onNightmareEngine)
         );
+        if (!button) {
+            log::error("Nightmare Engine: could not create menu button");
+            return true;
+        }
 
-        auto menu = CCMenu::create();
         menu->addChild(button);
-        menu->setPosition(
-            CCDirector::sharedDirector()->getWinSize().width - 112.0f,
-            CCDirector::sharedDirector()->getWinSize().height * 0.56f
-        );
+        const auto win = director->getWinSize();
+        menu->setPosition(win.width - 112.0f, win.height * 0.56f);
         menu->setID("nightmare-engine-menu"_spr);
         this->addChild(menu, 100);
 
@@ -38,16 +46,24 @@ class $modify(NightmareMenuLayer, MenuLayer) {
     }
 
     void onNightmareEngine(CCObject*) {
-        auto scene = NightmareScene::createScene();
+        auto* scene = NightmareScene::createScene();
         if (!scene) {
-            FLAlertLayer::create(
+            auto* alert = FLAlertLayer::create(
                 "Nightmare Engine",
                 "The horror arena could not be opened. Your normal levels were not started.",
                 "OK"
-            )->show();
+            );
+            if (alert) {
+                alert->show();
+            }
             return;
         }
 
-        CCDirector::sharedDirector()->pushScene(scene);
+        auto* director = CCDirector::sharedDirector();
+        if (!director) {
+            log::error("Nightmare Engine: director unavailable; arena was not pushed");
+            return;
+        }
+        director->pushScene(scene);
     }
 };
