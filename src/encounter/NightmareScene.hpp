@@ -38,4 +38,7 @@ private:
     std::uint32_t m_survivedAttacks = 0;
     int m_lastTeleportSlot = -1;
     float m_visualClock = 0.0f;
+    bool m_isLeaving = false;
+
+    void resetEncounterPresentation();
 };
