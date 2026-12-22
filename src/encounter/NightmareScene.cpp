@@ -176,7 +176,9 @@ bool NightmareScene::init() {
 
 void NightmareScene::update(float deltaSeconds) {
     m_controller.update(deltaSeconds);
-    m_visualClock += std::min(std::max(deltaSeconds, 0.0f), 0.1f);
+    if (std::isfinite(deltaSeconds) && deltaSeconds > 0.0f) {
+        m_visualClock += std::min(deltaSeconds, 0.1f);
+    }
     const auto state = m_controller.snapshot();
     refreshStageText();
     refreshAttackPresentation();
