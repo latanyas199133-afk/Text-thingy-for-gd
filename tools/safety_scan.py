@@ -15,9 +15,9 @@ from pathlib import Path
 # with account state. Keep this list intentionally conservative.
 RISK_PATTERNS = {
     "SAVE/PERSISTENCE": re.compile(
-        r"\b(?:CCUserDefault|GameStatsManager|saveGame|saveLevel|"
-        r"saveToFile|writeToFile|setGameVariable|setBoolForKey|"
-        r"setIntegerForKey|setStringForKey|flush)\b",
+        r"\b(?:CCUserDefault|GameStatsManager|saveGame|saveLevel|saveData|"
+        r"saveToFile|saveToString|writeToFile|setGameVariable|setBoolForKey|"
+        r"setIntegerForKey|setStringForKey|flush|loadFromFile|loadFromString|loadGame|loadData)\b",
         re.IGNORECASE,
     ),
     "FILE ACCESS": re.compile(
@@ -97,6 +97,8 @@ def self_test() -> None:
     unsafe_hook = HOOK_RE.search("class $modify(MyPlay, PlayLayer) {};")
     assert unsafe_hook and not approved_hook(unsafe_hook.group(1))
     assert any(p.search(strip_comments(unsafe)) for p in RISK_PATTERNS.values())
+    assert RISK_PATTERNS["SAVE/PERSISTENCE"].search("saveData()")
+    assert RISK_PATTERNS["SAVE/PERSISTENCE"].search("loadFromFile()")
     print("Safety scanner self-tests passed.")
 
 
