@@ -97,33 +97,42 @@ bool NightmareScene::init() {
         this->addChild(m_corruptionOverlay);
     }
 
-    // The Horror is a broken humanoid silhouette, not a floating text glyph.
-    // Detached shards and mismatched limbs make its outline visibly unstable.
+    // The Horror is an impossible corruption pattern: no head, torso, limbs,
+    // face, or readable creature outline. It is a torn hole in the image.
     m_entityMark = CCDrawNode::create();
     if (m_entityMark) {
-        const cocos2d::ccColor4F voidInk{0.008f, 0.002f, 0.012f, 1.0f};
-        const cocos2d::ccColor4F redInk{0.48f, 0.015f, 0.075f, 1.0f};
-        const cocos2d::ccColor4F paleGlitch{0.72f, 0.12f, 0.24f, 1.0f};
-        drawPolygon(m_entityMark, {{-17, 53}, {-7, 68}, {12, 61}, {19, 43},
-                                   {11, 27}, {-12, 29}, {-21, 43}}, voidInk);
-        drawPolygon(m_entityMark, {{-12, 27}, {12, 27}, {19, -13}, {6, -25},
-                                   {-17, -16}}, voidInk);
-        drawPolygon(m_entityMark, {{-13, 20}, {-34, 5}, {-51, -21}, {-44, -27},
-                                   {-22, -7}, {-2, 8}}, voidInk);
-        drawPolygon(m_entityMark, {{12, 21}, {29, 8}, {43, -13}, {51, -7},
-                                   {40, 18}, {19, 34}}, voidInk);
-        drawPolygon(m_entityMark, {{-13, -13}, {-3, -19}, {-17, -55}, {-28, -63},
-                                   {-25, -30}}, voidInk);
-        drawPolygon(m_entityMark, {{7, -19}, {18, -15}, {31, -48}, {21, -66},
-                                   {11, -53}}, voidInk);
-        m_entityMark->drawSegment({-12, 45}, {-2, 42}, 2.0f, redInk);
-        m_entityMark->drawSegment({7, 43}, {15, 39}, 2.2f, paleGlitch);
-        m_entityMark->drawSegment({-29, 16}, {25, 11}, 2.0f, redInk);
-        m_entityMark->drawSegment({-18, -3}, {31, -7}, 2.8f, paleGlitch);
-        m_entityMark->drawSegment({-23, -35}, {15, -31}, 1.8f, redInk);
-        drawPolygon(m_entityMark, {{-47, 31}, {-39, 35}, {-34, 25}}, redInk);
-        drawPolygon(m_entityMark, {{35, 52}, {46, 57}, {40, 43}}, paleGlitch);
-        drawPolygon(m_entityMark, {{28, -57}, {39, -62}, {33, -45}}, redInk);
+        const cocos2d::ccColor4F voidInk{0.002f, 0.001f, 0.008f, 1.0f};
+        const cocos2d::ccColor4F redInk{0.82f, 0.015f, 0.075f, 0.96f};
+        const cocos2d::ccColor4F cyanInk{0.10f, 0.82f, 0.92f, 0.88f};
+        const cocos2d::ccColor4F whiteInk{0.88f, 0.82f, 0.91f, 0.82f};
+        const cocos2d::ccColor4F violetInk{0.38f, 0.04f, 0.72f, 0.9f};
+        // Disconnected, offset slabs create a broken signal rather than anatomy.
+        drawPolygon(m_entityMark, {{-61, 38}, {-21, 42}, {-8, 34}, {-49, 29}}, redInk);
+        drawPolygon(m_entityMark, {{12, 55}, {58, 49}, {43, 40}, {8, 44}}, cyanInk);
+        drawPolygon(m_entityMark, {{-44, 13}, {-8, 17}, {-19, 8}, {-57, 5}}, whiteInk);
+        drawPolygon(m_entityMark, {{18, 21}, {62, 17}, {48, 8}, {14, 12}}, violetInk);
+        drawPolygon(m_entityMark, {{-66, -7}, {-23, -2}, {-31, -12}, {-58, -17}}, cyanInk);
+        drawPolygon(m_entityMark, {{5, -3}, {49, 1}, {36, -10}, {1, -13}}, redInk);
+        drawPolygon(m_entityMark, {{-37, -34}, {-4, -27}, {-15, -38}, {-49, -45}}, violetInk);
+        drawPolygon(m_entityMark, {{20, -31}, {63, -26}, {47, -39}, {14, -41}}, whiteInk);
+        // Jagged black voids interrupt the colored signal bands.
+        drawPolygon(m_entityMark, {{-14, 62}, {7, 47}, {1, 28}, {-9, 17},
+                                   {8, -2}, {-4, -22}, {12, -47}, {-8, -61},
+                                   {-24, -35}, {-16, -13}, {-31, 7}, {-20, 28}}, voidInk);
+        drawPolygon(m_entityMark, {{-70, 27}, {-56, 34}, {-48, 25}, {-62, 19}}, voidInk);
+        drawPolygon(m_entityMark, {{43, 34}, {69, 30}, {57, 21}, {39, 25}}, voidInk);
+        drawPolygon(m_entityMark, {{-59, -52}, {-38, -47}, {-46, -61}, {-68, -65}}, voidInk);
+        drawPolygon(m_entityMark, {{38, -51}, {65, -47}, {53, -61}, {33, -62}}, voidInk);
+        // Scanline tears and isolated pixel fragments.
+        m_entityMark->drawSegment({-73, 48}, {-28, 48}, 2.4f, whiteInk);
+        m_entityMark->drawSegment({18, 32}, {72, 32}, 3.0f, redInk);
+        m_entityMark->drawSegment({-62, -22}, {-12, -22}, 2.0f, cyanInk);
+        m_entityMark->drawSegment({16, -17}, {67, -17}, 2.6f, violetInk);
+        m_entityMark->drawSegment({-34, -57}, {8, -57}, 2.0f, redInk);
+        drawPolygon(m_entityMark, {{-82, 5}, {-73, 12}, {-70, 1}}, whiteInk);
+        drawPolygon(m_entityMark, {{76, -5}, {87, 2}, {80, -13}}, cyanInk);
+        drawPolygon(m_entityMark, {{-5, 76}, {4, 67}, {0, 58}}, redInk);
+        drawPolygon(m_entityMark, {{-2, -73}, {9, -65}, {4, -55}}, violetInk);
         m_entityMark->setOpacity(0);
         m_entityMark->setPosition({win.width * 0.72f, win.height * 0.58f});
         this->addChild(m_entityMark, 5);
@@ -141,25 +150,52 @@ bool NightmareScene::init() {
     if (!m_worldLayer) return false;
     this->addChild(m_worldLayer, 1);
 
-    // A small explorer silhouette replaces the temporary circle marker.
+    // A more readable little explorer: hood, scarf, jacket, pack, gloves and boots.
     m_playerMarker = CCNode::create();
     if (m_playerMarker) {
         auto* playerInk = CCDrawNode::create();
         if (!playerInk) return false;
-        const cocos2d::ccColor4F coat{0.035f, 0.16f, 0.21f, 1.0f};
-        const cocos2d::ccColor4F trim{0.28f, 0.78f, 0.84f, 1.0f};
-        const cocos2d::ccColor4F shadow{0.012f, 0.025f, 0.04f, 1.0f};
-        drawPolygon(playerInk, {{-8, 9}, {-10, 19}, {-5, 27}, {5, 27},
-                                {10, 18}, {8, 9}}, shadow);
-        drawPolygon(playerInk, {{-7, 8}, {7, 8}, {10, -9}, {6, -15},
-                                {-7, -15}, {-10, -8}}, coat);
-        playerInk->drawSegment({-8, 5}, {-17, -8}, 3.0f, shadow);
-        playerInk->drawSegment({8, 5}, {16, -6}, 3.0f, shadow);
-        playerInk->drawSegment({-5, -13}, {-9, -26}, 3.2f, shadow);
-        playerInk->drawSegment({5, -13}, {10, -25}, 3.2f, shadow);
-        playerInk->drawSegment({-5, 19}, {5, 19}, 2.0f, trim);
-        playerInk->drawSegment({-4, -3}, {4, -3}, 1.4f, trim);
+        const cocos2d::ccColor4F coat{0.055f, 0.20f, 0.28f, 1.0f};
+        const cocos2d::ccColor4F coatLight{0.10f, 0.34f, 0.42f, 1.0f};
+        const cocos2d::ccColor4F trim{0.30f, 0.88f, 0.86f, 1.0f};
+        const cocos2d::ccColor4F shadow{0.012f, 0.022f, 0.045f, 1.0f};
+        const cocos2d::ccColor4F skin{0.72f, 0.48f, 0.34f, 1.0f};
+        const cocos2d::ccColor4F scarf{0.72f, 0.16f, 0.20f, 1.0f};
+        // Backpack behind the shoulders.
+        drawPolygon(playerInk, {{-13, 5}, {-20, 1}, {-19, -13}, {-11, -17},
+                                {-7, -7}}, shadow);
+        drawPolygon(playerInk, {{-15, 0}, {-19, -2}, {-17, -12}, {-11, -14},
+                                {-9, -5}}, coatLight);
+        // Hood and face, framed by a short explorer cap.
+        drawPolygon(playerInk, {{-11, 10}, {-12, 22}, {-7, 31}, {7, 31},
+                                {13, 22}, {11, 9}, {6, 4}, {-7, 4}}, shadow);
+        drawPolygon(playerInk, {{-7, 12}, {-8, 22}, {-4, 27}, {5, 27},
+                                {9, 21}, {7, 12}, {0, 8}}, skin);
+        drawPolygon(playerInk, {{-11, 24}, {-7, 34}, {5, 35}, {12, 28},
+                                {7, 27}, {-3, 29}}, coatLight);
+        playerInk->drawSegment({-10, 27}, {11, 27}, 2.6f, trim);
+        // Jacket, scarf and front seam.
+        drawPolygon(playerInk, {{-8, 10}, {8, 10}, {12, -8}, {7, -16},
+                                {-7, -16}, {-12, -8}}, coat);
+        drawPolygon(playerInk, {{-7, 10}, {0, 4}, {7, 10}, {4, 2},
+                                {1, -3}, {-4, 2}}, scarf);
+        playerInk->drawSegment({0, -3}, {0, -13}, 1.5f, trim);
+        playerInk->drawSegment({-8, 5}, {-16, -5}, 3.8f, coatLight);
+        playerInk->drawSegment({8, 5}, {16, -4}, 3.8f, coatLight);
+        playerInk->drawDot({-17, -6}, 3.0f, skin);
+        playerInk->drawDot({17, -5}, 3.0f, skin);
+        // Trousers and sturdy boots.
+        playerInk->drawSegment({-5, -14}, {-8, -27}, 4.0f, shadow);
+        playerInk->drawSegment({5, -14}, {8, -27}, 4.0f, shadow);
+        drawPolygon(playerInk, {{-13, -27}, {-5, -26}, {-4, -30}, {-14, -31}}, coatLight);
+        drawPolygon(playerInk, {{5, -26}, {13, -27}, {15, -31}, {5, -30}}, coatLight);
+        playerInk->drawSegment({-8, -29}, {-3, -29}, 1.4f, trim);
+        playerInk->drawSegment({7, -29}, {12, -29}, 1.4f, trim);
+        // Small shoulder strap and pack clasp.
+        playerInk->drawSegment({-7, 8}, {7, -10}, 1.4f, trim);
+        playerInk->drawDot({-10, -2}, 2.0f, scarf);
         m_playerMarker->addChild(playerInk);
+        m_playerMarker->setScale(1.22f);
         m_worldLayer->addChild(m_playerMarker, 3);
     }
 
@@ -244,6 +280,9 @@ bool NightmareScene::init() {
     m_joystickKnob->setPosition(m_joystickBase->getPosition());
     this->addChild(m_joystickBase, 20);
     this->addChild(m_joystickKnob, 21);
+    // Explicit one-by-one dispatch is required for the joystick's captured drag.
+    this->setTouchMode(kCCTouchesOneByOne);
+    this->setTouchPriority(-128);
     this->setTouchEnabled(true);
 
     auto returnSprite = ButtonSprite::create("RETURN");
@@ -467,36 +506,36 @@ void NightmareScene::refreshNearbyWriting() {
 }
 
 bool NightmareScene::ccTouchBegan(CCTouch* touch, CCEvent*) {
-    if (!touch || m_joystickTouch) return false;
-    auto* director = CCDirector::sharedDirector();
-    if (!director) return false;
-    const auto point = touch->getLocation();
-    if (!m_joystickBase) return false;
+    if (!touch || m_joystickTouch || !m_joystickBase) return false;
+    // Touch locations arrive in GL/world coordinates; convert to this layer's
+    // local space so the pad still works if the scene/layer is transformed.
+    const auto point = this->convertToNodeSpace(touch->getLocation());
     const auto origin = m_joystickBase->getPosition();
     const float dx = point.x - origin.x;
     const float dy = point.y - origin.y;
-    // Only touches on the visible pad capture input; other screen controls remain usable.
-    if (dx * dx + dy * dy > 64.0f * 64.0f) return false;
+    // A generous activation ring makes the small mobile control easy to grab.
+    if (dx * dx + dy * dy > 92.0f * 92.0f) return false;
     m_joystickTouch = touch;
     m_joystickVector = cocos2d::CCPoint(0.0f, 0.0f);
-    if (m_joystickKnob && m_joystickBase) m_joystickKnob->setPosition(m_joystickBase->getPosition());
+    if (m_joystickKnob) m_joystickKnob->setPosition(origin);
     return true;
 }
 
 void NightmareScene::ccTouchMoved(CCTouch* touch, CCEvent*) {
     if (!touch || touch != m_joystickTouch || !m_joystickBase || !m_joystickKnob) return;
-    const auto point = touch->getLocation();
+    const auto point = this->convertToNodeSpace(touch->getLocation());
     const auto origin = m_joystickBase->getPosition();
     float dx = point.x - origin.x;
     float dy = point.y - origin.y;
     const float length = std::sqrt(dx * dx + dy * dy);
-    const float radius = 48.0f;
+    const float radius = 64.0f;
     if (length > radius && length > 0.0f) {
         dx = dx / length * radius;
         dy = dy / length * radius;
     }
     m_joystickVector = cocos2d::CCPoint(dx / radius, dy / radius);
-    const float magnitude = std::sqrt(m_joystickVector.x * m_joystickVector.x + m_joystickVector.y * m_joystickVector.y);
+    const float magnitude = std::sqrt(m_joystickVector.x * m_joystickVector.x +
+                                      m_joystickVector.y * m_joystickVector.y);
     if (magnitude > 1.0f) {
         m_joystickVector.x /= magnitude;
         m_joystickVector.y /= magnitude;
