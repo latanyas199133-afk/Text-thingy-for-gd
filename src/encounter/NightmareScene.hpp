@@ -15,6 +15,7 @@ public:
     bool init() override;
     void update(float deltaSeconds) override;
     void onExit() override;
+    void registerWithTouchDispatcher() override;
 
     void onReturnToMenu(cocos2d::CCObject*);
     void onReadWriting(cocos2d::CCObject*);
