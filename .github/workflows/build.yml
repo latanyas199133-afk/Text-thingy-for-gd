@@ -2,7 +2,7 @@ name: Build and test Nightmare Engine
 
 on:
   push:
-    branches: ["nightmare-engine-prototype"]
+    branches: ["nightmare-engine-prototype", "nightmare-engine-visual-pass"]
   workflow_dispatch:
 
 concurrency:
