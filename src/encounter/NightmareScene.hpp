@@ -13,12 +13,25 @@ public:
     void onExit() override;
 
     void onReturnToMenu(cocos2d::CCObject*);
+    void onMoveLeft(cocos2d::CCObject*);
+    void onMoveRight(cocos2d::CCObject*);
 
 private:
     void refreshStageText();
+    void refreshAttackPresentation();
+    void positionPlayer();
+    int laneForAttack(std::uint32_t attackIndex) const;
 
     nightmare::EncounterController m_controller;
     cocos2d::CCLabelBMFont* m_stageLabel = nullptr;
     cocos2d::CCLabelBMFont* m_entityMark = nullptr;
+    cocos2d::CCLabelBMFont* m_warningLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_playerMarker = nullptr;
+    cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_stabilityLabel = nullptr;
+    int m_playerLane = 1;
+    int m_stability = 3;
+    std::uint32_t m_lastResolvedAttack = 0;
+    std::uint32_t m_survivedAttacks = 0;
     float m_visualClock = 0.0f;
 };
