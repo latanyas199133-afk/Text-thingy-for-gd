@@ -3,6 +3,7 @@
 #include <Geode/Geode.hpp>
 
 #include "EncounterController.hpp"
+#include "SceneLifecycle.hpp"
 
 class NightmareScene final : public cocos2d::CCLayerColor {
 public:
@@ -17,8 +18,6 @@ public:
     void onMoveRight(cocos2d::CCObject*);
 
 private:
-    static bool s_isOpen;
-
     void refreshStageText();
     void refreshAttackPresentation();
     void positionPlayer();
@@ -38,7 +37,7 @@ private:
     std::uint32_t m_survivedAttacks = 0;
     int m_lastTeleportSlot = -1;
     float m_visualClock = 0.0f;
-    bool m_isLeaving = false;
+    nightmare::SceneLifecycle m_lifecycle;
 
     void resetEncounterPresentation();
 };
