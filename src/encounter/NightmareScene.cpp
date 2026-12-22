@@ -163,7 +163,7 @@ bool NightmareScene::init() {
         m_worldLayer->addChild(m_playerMarker, 3);
     }
 
-    m_playerWorldPosition = {1100.0f, 900.0f};
+    m_playerWorldPosition = cocos2d::CCPoint(1100.0f, 900.0f);
     for (int i = 0; i < 63; ++i) {
         const int column = i % 9;
         const int row = i / 9;
@@ -463,7 +463,7 @@ bool NightmareScene::ccTouchBegan(CCTouch* touch, CCEvent*) {
     const auto point = touch->getLocation();
     if (point.x > win.width * 0.34f || point.y > win.height * 0.34f) return false;
     m_joystickTouch = touch;
-    m_joystickVector = {0.0f, 0.0f};
+    m_joystickVector = cocos2d::CCPoint(0.0f, 0.0f);
     if (m_joystickKnob && m_joystickBase) m_joystickKnob->setPosition(m_joystickBase->getPosition());
     return true;
 }
