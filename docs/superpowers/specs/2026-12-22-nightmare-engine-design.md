@@ -1,85 +1,84 @@
 # Nightmare Engine: The Seven Horrors — Design
 
 **Date:** 2026-12-22  
-**Status:** Approved to proceed by the user's instruction to make the project; implementation decisions below are builder-owned defaults.
+**Status:** Architecture selected conditionally on preserving the user's Geometry Dash data.
 
 ## Intent
 
-Replace the abandoned GD Text Protector mod with **Nightmare Engine**, a horror-focused Geometry Dash boss-fight mod inspired by the user's One Piece horror story. The mod should make a Geometry Dash level feel like an encounter with something that does not belong in the game: entities never speak, communicate through unsettling glitch audio, appear unpredictably, and progressively corrupt or destroy the arena.
+Build **Nightmare Engine**, a standalone horror experience launched from Geometry Dash's main menu, inspired by the user's One Piece horror story. It must not replace Geometry Dash, auto-start in ordinary levels, or alter the user's existing levels, account, or save data.
 
-The first milestone is one coherent, playable encounter that establishes the Seven Horrors atmosphere. It must not reveal the full hierarchy or explain the creatures.
+## Safety and data-preservation requirements
+
+These are release-blocking requirements:
+- Do not write to, migrate, delete, or overwrite Geometry Dash save files, account data, level data, or progress.
+- Do not hook ordinary level loading or inject the encounter into normal PlayLayer sessions.
+- Launch the horror experience only after the player deliberately presses a dedicated **Nightmare Engine** menu button.
+- Keep all encounter state in memory and discard it when the custom scene closes.
+- Do not request account credentials, network permissions, or external services.
+- Keep repository work on `nightmare-engine-prototype`; leave `main` untouched.
+- Provide an honest warning that no third-party mod can promise zero risk. Recommend backing up Geometry Dash data before installing any mod or testing a new build.
+- If safe scene isolation cannot be achieved with verified Geode APIs, stop rather than falling back to modifying normal saves or gameplay.
 
 ## Player experience
 
-The first encounter is an unnamed/partially obscured Horror. The player notices environmental glitches before seeing the entity. It appears in fragments, vanishes, reappears in impossible positions, and attacks while the arena visibly deteriorates. Audio is nonverbal: glitch bursts, corrupted ambience, low impacts, and silence. No creature dialogue or explanatory lore.
+The main menu gains one clearly labeled Nightmare Engine button. Pressing it opens a separate, self-contained horror arena. Closing or completing the encounter returns to the normal Geometry Dash menu. Existing levels remain unchanged and are never used as the encounter host.
 
-The encounter is paced in escalating stages:
-1. **The Signal** — subtle visual/audio corruption; no clear entity reveal.
-2. **First Contact** — the entity manifests briefly and begins attacking.
-3. **Collapse** — arena damage and stronger attack patterns begin.
-4. **Corruption** — visuals and timing become less reliable; the entity changes behavior.
-5. **The Hunt** — aggressive pursuit and short, tense attack windows.
-6. **Afterimage** — the entity disappears without a neat explanation; the player is left uncertain whether it is gone.
+The first encounter is an unnamed/partially obscured Horror. Environmental glitches precede its appearance. It manifests in fragments, vanishes and reappears unpredictably, and progressively corrupts the arena. It never speaks; audio is limited to nonverbal glitch bursts, corrupted ambience, low impacts, and silence. Do not reveal or explain the seven-entity hierarchy.
 
-The player should be able to recognize and learn attack tells. Randomness may vary timing and presentation, but attacks must remain fair and survivable. No cheap, unavoidable hits.
+Encounter stages:
+1. **The Signal** — subtle visual/audio corruption.
+2. **First Contact** — brief manifestations and the first readable attack.
+3. **Collapse** — arena damage and stronger attack patterns.
+4. **Corruption** — visual instability and behavior changes.
+5. **The Hunt** — aggressive pursuit with short, tense attack windows.
+6. **Afterimage** — the entity disappears without a neat explanation.
+
+Attacks must have readable tells and be learnable, fair, and survivable. Randomness may vary timing and presentation, never create unavoidable hits.
 
 ## Goals
 
 - Ship a Geode mod for Geometry Dash **2.2081 Android64**.
-- Preserve the existing repository history and keep work on branch **nightmare-engine-prototype**, not main.
-- Replace the old Text Protector identity and behavior with Nightmare Engine.
-- Establish a reusable boss encounter/state framework, then implement the first Horror encounter.
-- Deliver a downloadable .geode artifact from CI once the build succeeds.
-- Keep all core behavior local; no account, API token, or cloud service required.
-- Distinguish build success and automated logic checks from actual in-game/device verification.
+- Use Geode 5.8.2, C++23, and CMake.
+- Add a dedicated main-menu entry that opens a separate custom scene.
+- Implement one complete horror encounter as the first vertical slice.
+- Keep encounter state local and transient; no save-data dependency.
+- Produce a downloadable .geode artifact through CI once the build succeeds.
+- Distinguish compile/test success from actual in-game/device verification.
 
 ## Non-goals for the first milestone
 
-- Recreating the entire One Piece story or revealing the seven-entity hierarchy.
+- Recreating the entire One Piece story or revealing the hierarchy.
 - Implementing all seven Horrors.
-- A general-purpose editor or boss-authoring UI.
-- Requiring external audio/image services at runtime.
-- Claiming fully destructive geometry or combat collision until verified against the target game's actual APIs.
+- Replacing Geometry Dash's main menu or ordinary gameplay.
+- Editing or generating permanent user levels.
+- Writing to Geometry Dash save/account data.
+- Claiming physical destruction or full player physics until verified APIs and a safe standalone-scene implementation exist.
 
-## Anti-goals
+## Technical approach
 
-- The creature must never speak.
-- The hierarchy must not be explained to the player.
-- No unavoidable attacks, arbitrary spike spam, or difficulty based only on adding hazards.
-- No fake progress claims: a successful compile is not proof of an in-game playable encounter.
+Use a dedicated menu button and a standalone custom scene. Do not attach encounter logic to PlayLayer and do not intercept normal level launches. Inspect Geode 5.8.2 headers and version-matched examples for the exact menu hook, scene creation, transitions, node ownership, scheduling, and audio APIs. Record verified signatures before implementing them.
 
-## Constraints
-
-- Existing project: Geode 5.8.2, Geometry Dash Android 2.2081, C++23, CMake, Android64 GitHub Actions workflow.
-- Existing source is a small CCTextInputNode text-protection hook; it is not a boss framework.
-- No confirmed Android emulator/device gameplay runner is available in this workflow. In-game verification is therefore blocked until a real device test is performed.
-- Use only Geode/Cocos APIs verified against the installed SDK or authoritative version-matched documentation. Do not invent hook signatures, object IDs, or collision semantics.
-- Keep the old main branch unchanged.
-
-## Approaches considered
-
-1. **In-level boss encounter integrated with Geometry Dash gameplay (recommended).** Hook the real gameplay layer, run a deterministic encounter state machine, and render the Horror/arena effects in the level. This best matches the user's request for a Geometry Dash boss fight and can grow into the framework. It requires careful SDK verification and a small first slice.
-2. **Standalone custom menu/scene encounter.** Easier to isolate and test, but it feels less like a real Geometry Dash level and does not prove gameplay integration. Keep only as a fallback if the game APIs make safe in-level integration infeasible.
-3. **Visual-only overlay with no attack/gameplay relationship.** Fastest, but would be a misleading prototype rather than a boss fight. Reject as the shipped milestone.
-
-The user gave the creative and technical direction and said to make the project; the recommended approach is therefore the in-level encounter, with a documented fallback only if verified SDK constraints require it.
+The standalone scene should own its controller, visuals, audio handles, and transient state. It must clean up all callbacks, nodes, and audio on close, scene transition, or destruction. If a real Geometry Dash player avatar/physics simulation cannot be added safely without entering ordinary gameplay, start with a self-contained arena presentation and a clearly defined player interaction model rather than secretly modifying normal levels.
 
 ## Builder-owned implementation decisions
 
-- Mod ID: latanyas.nightmare-engine.
+- Mod ID: `latanyas.nightmare-engine`.
 - Display name: Nightmare Engine.
-- First encounter title: **THE UNSEEN** may be used as an internal working name, but the player-facing experience should not reveal lore or hierarchy.
-- Build the smallest complete vertical slice: encounter activation, state progression, readable attack telegraphs, at least one survivable attack pattern, staged corruption/destruction visuals, nonverbal audio cues, clean reset on death/retry/exit, and settings to disable intense effects/audio.
-- Prefer deterministic timing and seeded variation over unconstrained randomness.
-- Keep encounter logic separate from rendering/audio hooks so more Horrors can be added later.
-- If the first milestone cannot safely alter real collision geometry, use verified gameplay-aware attacks and communicate that limitation rather than pretending the arena is physically destroyed.
+- First Horror's internal working label may be **THE UNSEEN**; avoid presenting lore explanations to the player.
+- Deterministic timing and seeded variation.
+- Settings to disable intense effects and audio.
+- No save-file APIs or persistence code in the encounter.
+- Keep controller logic independent from rendering and Geode hooks.
+- Preserve old project history and main branch.
 
 ## Acceptance criteria
 
-- Android64 CI produces a .geode package successfully.
-- Manifest identifies the mod as Nightmare Engine and targets GD 2.2081.
-- No Text Protector hooks or descriptions remain in the shipped mod.
-- Encounter state machine has deterministic tests for stage order, transitions, reset behavior, and attack scheduling.
-- At least one complete attack has a telegraph, active window, recovery window, and fair failure/survival behavior.
-- Visual/audio effects are lifecycle-safe and do not persist after retry, exit, or level change.
-- Actual Geometry Dash Android gameplay is marked **NOT VERIFIED** until the user tests the artifact on device.
+- Android64 CI produces a non-empty .geode package with the new manifest.
+- Main menu contains a dedicated Nightmare Engine button.
+- Normal Geometry Dash level launch/play/retry flows are not hooked or altered by the mod.
+- Encounter opens only by explicit button press and closes back to the normal menu.
+- Source inspection confirms no save/account/level-data writes or migration.
+- Deterministic tests cover stage order, transitions, attack scheduling, reset, and cleanup.
+- All scene-owned callbacks, nodes, and audio stop on close/transition.
+- Actual Android gameplay is marked **NOT VERIFIED** until tested on a real device.
+- Release notes tell the user to back up their data before testing any mod.
