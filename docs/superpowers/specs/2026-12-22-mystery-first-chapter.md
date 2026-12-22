@@ -20,6 +20,14 @@ Survival creates pressure; investigation moves the story forward. A chapter shou
 - The Straw Hats do not understand the hierarchy at this point. Robin must not become an instant exposition device or magically identify the entities.
 - Keep the reason for the pursuit unresolved until the story earns an answer. Do not invent a definitive motive, origin, or complete lore explanation.
 
+## World and collection scale
+
+- The intended game is a true 3D exploration adventure, not a flat 2D menu or lane-dodging scene. The player should navigate explorable 3D spaces, approach ancient inscriptions in the environment, and inspect them in-world.
+- The full mystery contains exactly **63 distinct ancient writings** to discover. These are distributed throughout the adventure; do not arbitrarily assign their locations, chapter groupings, or story order without designing the narrative structure.
+- Each writing contributes a distinct piece of the larger account. The first is only an opening fragment. Later writings add missing events, context, contradictions, and connections. The complete account must be reconstructed gradually from the collection, not handed over after the first few finds.
+- Track discovery for all 63 writings individually. The collection/journal should show which writings have been found and preserve their order/relationships without revealing undiscovered text.
+- The current Cocos2d/Geode prototype is a 2D scene and is not yet a 3D game. Do not describe it as 3D or claim that true 3D exploration is implemented. Before implementing the 3D world, choose and validate a rendering/world architecture compatible with the target Android64 Geode environment; if true 3D cannot be supported safely in the current architecture, explain the limitation rather than faking it with a perspective label.
+
 ## Chapter 1: The unanswered trace
 
 The first playable chapter should be a compact investigation with one dangerous encounter, not a boss gauntlet.
@@ -62,9 +70,9 @@ Gameplay should vary between exploration, inspection, clue comparison, evasion, 
 
 ## Acceptance criteria for the next vertical slice
 
-- The player can explore and read at least three distinct ancient writings that each contribute a different piece of one larger story.\n- The first ancient writing tells a mysterious story about the things, without explaining their motive or origin.
+- The full adventure has exactly 63 individually discoverable ancient writings, each contributing a distinct piece of one larger story. The first playable slice may expose only a small subset, but the underlying collection model must support all 63.\n- The first ancient writing tells a mysterious story about the things, without explaining their motive or origin.
 - The journal keeps each writing as a separate fragment, distinguishes what the text literally says from player hypotheses, and lets the player connect fragments into a larger account only after finding the required writings.
-- The player must find and connect multiple ancient writings to reconstruct a larger but still incomplete account; the first writing alone cannot unlock the story connection, and even the connected account does not reveal the ultimate reason for the pursuit.
+- The player must gradually find and connect the 63 ancient writings to reconstruct the larger account; the first writing alone cannot unlock the story connection, and even reconstructed sections do not reveal the ultimate reason for the pursuit.
 - The first Horror's manifestation is visibly glitch-based and contains no question-mark placeholder.
 - The chapter includes a meaningful evasion/escape sequence, not only lane switching.
 - The ending advances the mystery without revealing the seven-Horror hierarchy or final motive.
