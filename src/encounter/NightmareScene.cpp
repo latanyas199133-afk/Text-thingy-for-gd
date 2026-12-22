@@ -87,7 +87,7 @@ bool NightmareScene::init() {
         this->addChild(m_corruptionOverlay);
     }
 
-    m_entityMark = CCLabelBMFont::create("?", "bigFont.fnt");
+    m_entityMark = CCLabelBMFont::create("///", "bigFont.fnt");
     if (m_entityMark) {
         m_entityMark->setScale(2.4f);
         m_entityMark->setOpacity(0);
@@ -120,6 +120,14 @@ bool NightmareScene::init() {
         this->addChild(m_resultLabel);
     }
 
+    m_notebookLabel = CCLabelBMFont::create("EVIDENCE: 0/3 - NO CONCLUSION", "bigFont.fnt");
+    if (m_notebookLabel) {
+        m_notebookLabel->setScale(0.32f);
+        m_notebookLabel->setColor({135, 155, 165});
+        m_notebookLabel->setPosition({win.width / 2.0f, win.height * 0.42f});
+        this->addChild(m_notebookLabel);
+    }
+
     m_stabilityLabel = CCLabelBMFont::create("SIGNAL STABILITY: ***", "bigFont.fnt");
     if (m_stabilityLabel) {
         m_stabilityLabel->setScale(0.36f);
@@ -127,6 +135,46 @@ bool NightmareScene::init() {
         m_stabilityLabel->setPosition({win.width / 2.0f, win.height * 0.20f});
         this->addChild(m_stabilityLabel);
     }
+
+    // Investigation controls let the player actively inspect evidence.
+    // These clues are observations, not explanations of the Horrors' motive.
+    auto evidenceMenu = CCMenu::create();
+    auto compassSprite = ButtonSprite::create("COMPASS");
+    auto tracksSprite = ButtonSprite::create("TRACKS");
+    auto logSprite = ButtonSprite::create("LOG PAGE");
+    auto compareSprite = ButtonSprite::create("COMPARE");
+    if (!evidenceMenu || !compassSprite || !tracksSprite || !logSprite || !compareSprite) {
+        return false;
+    }
+    compassSprite->setScale(0.62f);
+    tracksSprite->setScale(0.62f);
+    logSprite->setScale(0.62f);
+    compareSprite->setScale(0.62f);
+    auto compassButton = CCMenuItemSpriteExtra::create(
+        compassSprite, this, menu_selector(NightmareScene::onInspectCompass)
+    );
+    auto tracksButton = CCMenuItemSpriteExtra::create(
+        tracksSprite, this, menu_selector(NightmareScene::onInspectFootprints)
+    );
+    auto logButton = CCMenuItemSpriteExtra::create(
+        logSprite, this, menu_selector(NightmareScene::onInspectLog)
+    );
+    auto compareButton = CCMenuItemSpriteExtra::create(
+        compareSprite, this, menu_selector(NightmareScene::onCompareEvidence)
+    );
+    if (!compassButton || !tracksButton || !logButton || !compareButton) {
+        return false;
+    }
+    compassButton->setPosition({-150.0f, 0.0f});
+    tracksButton->setPosition({-50.0f, 0.0f});
+    logButton->setPosition({50.0f, 0.0f});
+    compareButton->setPosition({150.0f, 0.0f});
+    evidenceMenu->addChild(compassButton);
+    evidenceMenu->addChild(tracksButton);
+    evidenceMenu->addChild(logButton);
+    evidenceMenu->addChild(compareButton);
+    evidenceMenu->setPosition({win.width / 2.0f, win.height * 0.34f});
+    this->addChild(evidenceMenu);
 
     // Treat essential controls as required UI: if any allocation fails,
     // abort scene initialization instead of leaving an unusable encounter.
@@ -151,7 +199,7 @@ bool NightmareScene::init() {
     right->setPosition({65.0f, 0.0f});
     controls->addChild(left);
     controls->addChild(right);
-    controls->setPosition({win.width / 2.0f, win.height * 0.10f});
+    controls->setPosition({win.width / 2.0f, win.height * 0.085f});
     this->addChild(controls);
 
     auto returnSprite = ButtonSprite::create("RETURN");
@@ -330,11 +378,76 @@ void NightmareScene::onMoveRight(CCObject*) {
     positionPlayer();
 }
 
+void NightmareScene::onInspectCompass(CCObject*) {
+    const bool first = m_notebook.inspect(nightmare::Clue::DisturbedCompass);
+    if (m_resultLabel) {
+        m_resultLabel->setString(first
+            ? "OBSERVATION: THE COMPASS NEEDLE STRAYS FROM THE CHART."
+            : "YOU ALREADY EXAMINED THE COMPASS.");
+    }
+    if (m_notebookLabel) {
+        const auto count = std::to_string(m_notebook.discoveredCount());
+        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - OBSERVATIONS ONLY").c_str());
+    }
+}
+
+void NightmareScene::onInspectFootprints(CCObject*) {
+    const bool first = m_notebook.inspect(nightmare::Clue::ImpossibleFootprints);
+    if (m_resultLabel) {
+        m_resultLabel->setString(first
+            ? "OBSERVATION: THE TRACKS END WITHOUT A BROKEN TRAIL."
+            : "YOU ALREADY EXAMINED THE TRACKS.");
+    }
+    if (m_notebookLabel) {
+        const auto count = std::to_string(m_notebook.discoveredCount());
+        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - OBSERVATIONS ONLY").c_str());
+    }
+}
+
+void NightmareScene::onInspectLog(CCObject*) {
+    const bool first = m_notebook.inspect(nightmare::Clue::TornLogPage);
+    if (m_resultLabel) {
+        m_resultLabel->setString(first
+            ? "OBSERVATION: A SECTION OF THE LOG IS MISSING."
+            : "YOU ALREADY EXAMINED THE LOG PAGE.");
+    }
+    if (m_notebookLabel) {
+        const auto count = std::to_string(m_notebook.discoveredCount());
+        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - OBSERVATIONS ONLY").c_str());
+    }
+}
+
+void NightmareScene::onCompareEvidence(CCObject*) {
+    const bool route = m_notebook.formDeduction(nightmare::Deduction::RouteMismatch);
+    const bool interval = m_notebook.formDeduction(nightmare::Deduction::MissingInterval);
+    if (m_resultLabel) {
+        if (route && interval) {
+            m_resultLabel->setString("THE TRAIL AND THE LOG BOTH CONTAIN GAPS. WHY?");
+        } else if (route) {
+            m_resultLabel->setString("TENTATIVE: THE TRACKS AND COMPASS DISAGREE.");
+        } else if (interval) {
+            m_resultLabel->setString("TENTATIVE: THE LOG HAS AN UNACCOUNTED-FOR INTERVAL.");
+        } else if (m_notebook.discoveredCount() < 2) {
+            m_resultLabel->setString("NOT ENOUGH EVIDENCE. EXAMINE MORE OBJECTS.");
+        } else {
+            m_resultLabel->setString("NO CLEAR CONNECTION YET. KEEP INVESTIGATING.");
+        }
+    }
+    if (m_notebookLabel) {
+        const char* status = m_notebook.hasDeduction(nightmare::Deduction::RouteMismatch) ||
+                             m_notebook.hasDeduction(nightmare::Deduction::MissingInterval)
+            ? "TENTATIVE THEORY - UNCONFIRMED" : "OBSERVATIONS ONLY";
+        const auto count = std::to_string(m_notebook.discoveredCount());
+        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - " + status).c_str());
+    }
+}
+
 void NightmareScene::onReturnToMenu(CCObject*) {
     if (!m_lifecycle.beginLeaving()) return;
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
+    m_notebook.reset();
     if (auto* director = CCDirector::sharedDirector()) {
         director->popScene();
     } else {
@@ -347,6 +460,7 @@ void NightmareScene::onExit() {
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
+    m_notebook.reset();
     nightmare::SceneLifecycle::markClosed();
     CCLayerColor::onExit();
 }
