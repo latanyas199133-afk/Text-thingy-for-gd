@@ -21,8 +21,8 @@ RISK_PATTERNS = {
         re.IGNORECASE,
     ),
     "FILE ACCESS": re.compile(
-        r"\b(?:fopen|freopen|ofstream|ifstream|fstream|"
-        r"open|write|remove|rename|unlink|mkdir|rmdir)\s*\(",
+        r"\b(?:fopen|freopen|open|write|remove|rename|unlink|mkdir|rmdir)\s*\(|"
+        r"\b(?:ofstream|ifstream|fstream)\b",
         re.IGNORECASE,
     ),
     "FILESYSTEM": re.compile(r"\bstd::filesystem\b|\bfilesystem::", re.IGNORECASE),
