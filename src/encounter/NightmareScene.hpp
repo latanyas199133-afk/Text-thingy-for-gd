@@ -34,5 +34,6 @@ private:
     int m_stability = 3;
     std::uint32_t m_lastResolvedAttack = 0;
     std::uint32_t m_survivedAttacks = 0;
+    int m_lastTeleportSlot = -1;
     float m_visualClock = 0.0f;
 };
