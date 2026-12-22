@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 using nightmare::EncounterController;
@@ -34,6 +35,17 @@ int main() {
     clamped.start(1u);
     clamped.update(1000.0f);
     assert(clamped.snapshot().elapsedSeconds <= 0.1001f);
+
+    // Invalid and negative frame deltas must not mutate controller time or state.
+    EncounterController invalidDeltas;
+    invalidDeltas.start(9u);
+    invalidDeltas.update(std::numeric_limits<float>::quiet_NaN());
+    invalidDeltas.update(std::numeric_limits<float>::infinity());
+    invalidDeltas.update(-1.0f);
+    assert(invalidDeltas.snapshot().elapsedSeconds == 0.0f);
+    assert(invalidDeltas.snapshot().stageElapsedSeconds == 0.0f);
+    assert(invalidDeltas.snapshot().attackIndex == 0);
+    assert(invalidDeltas.consumeEvents().empty());
 
     // Reset clears all transient encounter state and queued events.
     clamped.reset();
