@@ -46,6 +46,12 @@ class $modify(NightmareMenuLayer, MenuLayer) {
     }
 
     void onNightmareEngine(CCObject*) {
+        auto* director = CCDirector::sharedDirector();
+        if (!director) {
+            log::error("Nightmare Engine: director unavailable; arena was not opened");
+            return;
+        }
+
         auto* scene = NightmareScene::createScene();
         if (!scene) {
             auto* alert = FLAlertLayer::create(
@@ -59,11 +65,6 @@ class $modify(NightmareMenuLayer, MenuLayer) {
             return;
         }
 
-        auto* director = CCDirector::sharedDirector();
-        if (!director) {
-            log::error("Nightmare Engine: director unavailable; arena was not pushed");
-            return;
-        }
         director->pushScene(scene);
     }
 };
