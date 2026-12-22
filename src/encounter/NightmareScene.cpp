@@ -161,10 +161,10 @@ bool NightmareScene::init() {
     auto nextButton = CCMenuItemSpriteExtra::create(nextSprite, this, menu_selector(NightmareScene::onNextWriting));
     auto compareButton = CCMenuItemSpriteExtra::create(compareSprite, this, menu_selector(NightmareScene::onConnectStory));
     if (!previousButton || !readButton || !nextButton || !compareButton) return false;
-    previousButton->setPosition({-150.0f, 0.0f});
-    readButton->setPosition({-40.0f, 0.0f});
-    nextButton->setPosition({75.0f, 0.0f});
-    compareButton->setPosition({190.0f, 0.0f});
+    previousButton->setPosition({-140.0f, 0.0f});
+    readButton->setPosition({0.0f, 0.0f});
+    nextButton->setPosition({140.0f, 0.0f});
+    compareButton->setPosition({0.0f, -48.0f});
     evidenceMenu->addChild(previousButton);
     evidenceMenu->addChild(readButton);
     evidenceMenu->addChild(nextButton);
