@@ -3,9 +3,9 @@
   "gd": {
     "android": "2.2081"
   },
-  "id": "latanyas.text-protector",
-  "name": "GD Text Protector",
-  "version": "v0.1.3",
+  "id": "latanyas.nightmare-engine",
+  "name": "Nightmare Engine",
+  "version": "v0.1.0",
   "developer": "latanyas199133-afk",
-  "description": "Protects Geometry Dash text fields from destructive autocorrect text replacement."
+  "description": "An opt-in horror encounter with the Seven Horrors. Normal levels and save data are not intentionally modified."
 }
