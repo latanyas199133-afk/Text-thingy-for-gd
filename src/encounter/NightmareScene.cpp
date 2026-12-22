@@ -495,7 +495,7 @@ void NightmareScene::ccTouchMoved(CCTouch* touch, CCEvent*) {
         dx = dx / length * radius;
         dy = dy / length * radius;
     }
-    m_joystickVector = {dx / radius, dy / radius};
+    m_joystickVector = cocos2d::CCPoint(dx / radius, dy / radius);
     const float magnitude = std::sqrt(m_joystickVector.x * m_joystickVector.x + m_joystickVector.y * m_joystickVector.y);
     if (magnitude > 1.0f) {
         m_joystickVector.x /= magnitude;
@@ -507,7 +507,7 @@ void NightmareScene::ccTouchMoved(CCTouch* touch, CCEvent*) {
 void NightmareScene::ccTouchEnded(CCTouch* touch, CCEvent*) {
     if (touch != m_joystickTouch) return;
     m_joystickTouch = nullptr;
-    m_joystickVector = {0.0f, 0.0f};
+    m_joystickVector = cocos2d::CCPoint(0.0f, 0.0f);
     if (m_joystickKnob && m_joystickBase) m_joystickKnob->setPosition(m_joystickBase->getPosition());
 }
 
