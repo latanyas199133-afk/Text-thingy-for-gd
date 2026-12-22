@@ -16,19 +16,18 @@ namespace {
             return false;
         }
 
-        // Android's double-space shortcut can replace the whole field with
-        // punctuation. Intercept it before CCTextInputNode updates its label.
+        // Some Android keyboards turn a double-space into a period and, in
+        // the affected GD field, the resulting value can become punctuation.
         if (incoming == "." || incoming == ".." || incoming == "...") {
             return true;
         }
 
-        // Android autocorrect has also been observed replacing a whole
-        // multi-word message with just the corrected word.
+        // Do not interfere with ordinary multi-word edits.
         if (hasWhitespace(incoming)) {
             return false;
         }
 
-        // Reject only a dramatic collapse, not ordinary edits.
+        // Catch a full-message autocorrect collapse to one short word.
         return incoming.size() <= 24 && incoming.size() * 2 < previous.size();
     }
 }
@@ -39,17 +38,22 @@ class $modify(TextProtectorInput, CCTextInputNode) {
         bool restoring = false;
     };
 
+    void restoreLastGoodText() {
+        if (m_fields->restoring || m_fields->lastGoodText.empty()) {
+            return;
+        }
+
+        auto recovery = m_fields->lastGoodText;
+        m_fields->restoring = true;
+        CCTextInputNode::setString(recovery);
+        m_fields->restoring = false;
+    }
+
     void setString(std::string incoming) {
         if (!m_fields->restoring &&
             looksLikeDestructiveCollapse(m_fields->lastGoodText, incoming)) {
-            log::warn(
-                "GD Text Protector: blocked destructive Android keyboard replacement"
-            );
-
-            auto recovery = m_fields->lastGoodText;
-            m_fields->restoring = true;
-            CCTextInputNode::setString(recovery);
-            m_fields->restoring = false;
+            log::warn("GD Text Protector: blocked destructive replacement in setString");
+            restoreLastGoodText();
             return;
         }
 
@@ -61,6 +65,9 @@ class $modify(TextProtectorInput, CCTextInputNode) {
     }
 
     void textChanged() {
+        // Android's native IME path can update CCTextFieldTTF directly,
+        // bypassing CCTextInputNode::setString. Therefore the recovery check
+        // must also run here, after the field has actually changed.
         CCTextInputNode::textChanged();
 
         if (m_fields->restoring) {
@@ -68,8 +75,16 @@ class $modify(TextProtectorInput, CCTextInputNode) {
         }
 
         const std::string current = this->getString();
-        if (!current.empty() &&
-            !looksLikeDestructiveCollapse(m_fields->lastGoodText, current)) {
+        if (looksLikeDestructiveCollapse(m_fields->lastGoodText, current)) {
+            log::warn("GD Text Protector: recovered destructive Android IME text change");
+            restoreLastGoodText();
+            return;
+        }
+
+        // Keep the most recent valid non-empty content. Empty intermediate
+        // IME states are ignored so a delete/insert replacement cannot erase
+        // the recovery point between callbacks.
+        if (!current.empty()) {
             m_fields->lastGoodText = current;
         }
     }
