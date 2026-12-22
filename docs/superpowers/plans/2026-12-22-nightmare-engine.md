@@ -87,8 +87,8 @@
 
 **Steps**
 - [ ] Add tests for telegraph, active, and recovery windows.
-- [ ] Implement one attack with a clear warning, bounded active window, and recovery period.
-- [ ] Define and implement the scene's player interaction model. Do not hook ordinary GD gameplay to obtain player physics.
+- [ ] Implement one lane-targeted attack with a clear warning, bounded active window, recovery period, and stability loss only when the player remains in the warned lane.
+- [ ] Implement the three-lane dodge interaction using LEFT/RIGHT buttons, a warning that identifies the target lane, and three points of signal stability. Do not hook ordinary GD gameplay to obtain player physics.
 - [ ] Add sparse manifestations and staged arena corruption with verified Cocos APIs.
 - [ ] Add optional nonverbal glitch audio only with a valid bundled asset and verified playback API.
 - [ ] Verify audio-disabled/missing-asset behavior.
