@@ -1,17 +1,46 @@
-# GD Text Protector
+# Nightmare Engine
 
-A Geode mod prototype for Geometry Dash **2.2081 on Android64**.
+An opt-in Geometry Dash horror mod inspired by the user's **Seven Horrors** story.
 
-## Goal
+## Current prototype
 
-Protect text typed into Geometry Dash fields from the reported Android keyboard/autocorrect failure where a multi-word message is unexpectedly replaced by a single corrected word.
+- Adds a dedicated **NIGHTMARE ENGINE** button to the main menu.
+- Opens a separate, self-contained horror scene; it does not launch or edit a user level.
+- Runs a deterministic encounter timeline with six escalating stages.
+- Shows an initial silhouette/glitch-style visual and stage changes.
+- Returns to the normal menu through the in-scene RETURN button.
+- Contains no creature dialogue; the Horror is intended to remain nonverbal.
 
-The first prototype watches `CCTextInputNode::textChanged`, keeps the latest non-empty text for each input node, and restores it when the current value suddenly collapses from a multi-word message to one much shorter word.
+## Data-safety design
 
-## Build
+Nightmare Engine is intentionally isolated from ordinary gameplay:
+- It does not hook `PlayLayer`, normal level loading, or retry flows.
+- Encounter state is transient and held in memory only.
+- It does not intentionally read, write, migrate, or delete Geometry Dash save files, account data, or user levels.
+- The project is developed on `nightmare-engine-prototype`; the existing `main` branch is preserved.
 
-GitHub Actions builds the Android64 target using the Geode SDK version in `mod.json`. Run the workflow from the **Actions** tab or push a commit to `main`. The resulting `.geode` file is uploaded as an Actions artifact.
+**Important:** No third-party mod can guarantee zero risk. Back up your Geometry Dash data before installing or testing any mod. The prototype has not yet been verified on a physical Android device.
 
-## Important testing note
+## Build target
 
-This is an initial recovery prototype, not a verified fix yet. It needs a successful Android64 build and real-device testing against the exact keyboard behavior. The recovery heuristic may need adjustment to avoid restoring text after an intentional full-message replacement. It does not change Android keyboard settings.
+- Geometry Dash Android 2.2081
+- Geode 5.8.2
+- Android64
+- C++23 / CMake
+
+GitHub Actions runs host-side encounter tests and builds the Android64 `.geode` package.
+
+## Current limitations
+
+This is an early prototype, not a finished boss fight. The current arena is a standalone scene with stage progression and a minimal visual treatment. Actual attack collision, detailed boss animation, audio assets, and device gameplay verification remain to be implemented and tested.
+
+## Testing
+
+The host-side controller tests cover:
+- deterministic seeded progression;
+- delta-time clamping;
+- reset from every encounter stage;
+- full stage completion;
+- telegraph -> attack -> recovery event order.
+
+A passing host test or Android compile does not prove in-game behavior. Device testing is required before calling the mod playable.
