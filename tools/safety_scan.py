@@ -49,6 +49,12 @@ def strip_comments(text: str) -> str:
     return text
 
 
+def approved_hook(declaration: str) -> bool:
+    # Geode's $modify(TypeName, BaseClass) form: only MenuLayer is approved.
+    parts = [part.strip() for part in declaration.split(",")]
+    return bool(parts) and parts[-1] == "MenuLayer"
+
+
 def scan(root: Path) -> list[str]:
     findings: list[str] = []
     files = sorted(p for p in root.rglob("*") if p.suffix in {".cpp", ".cc", ".c", ".hpp", ".h"})
@@ -62,10 +68,7 @@ def scan(root: Path) -> list[str]:
                 findings.append(f"{rel}:{line}: {category}: {match.group(0)}")
         for match in HOOK_RE.finditer(source):
             declaration = " ".join(match.group(1).split())
-            # Geode's $modify(TypeName, BaseClass) form: inspect the final token.
-            parts = [part.strip() for part in declaration.split(",")]
-            base = parts[-1] if parts else declaration
-            if base != "MenuLayer":
+            if not approved_hook(declaration):
                 line = source.count("\n", 0, match.start()) + 1
                 findings.append(f"{rel}:{line}: UNAPPROVED HOOK: {declaration}")
     return findings
@@ -75,9 +78,10 @@ def self_test() -> None:
     safe = "class $modify(MyMenu, MenuLayer) { void init() {} };"
     unsafe = "void f() { CCUserDefault::sharedUserDefault(); std::ofstream out; }"
     assert not any(p.search(strip_comments(safe)) for p in RISK_PATTERNS.values())
-    assert not any(p.search(strip_comments(safe)) for p in [re.compile(r"\$modify\s*\((.*?)\)", re.DOTALL)])
+    assert approved_hook(HOOK_RE.search(safe).group(1))
+    unsafe_hook = HOOK_RE.search("class $modify(MyPlay, PlayLayer) {};")
+    assert unsafe_hook and not approved_hook(unsafe_hook.group(1))
     assert any(p.search(strip_comments(unsafe)) for p in RISK_PATTERNS.values())
-    assert HOOK_RE.search("class $modify(MyPlay, PlayLayer) {};")
     print("Safety scanner self-tests passed.")
 
 
