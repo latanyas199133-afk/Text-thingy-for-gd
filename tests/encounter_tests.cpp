@@ -1,5 +1,6 @@
 #include "encounter/EncounterController.hpp"
 #include "encounter/SceneLifecycle.hpp"
+#include "encounter/MysteryNotebook.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -196,6 +197,33 @@ int main() {
         }
     }
     assert(sawWarning && sawAttack && sawRecovery);
+
+    // Mystery notebook: clues are unique, deductions require comparison,
+    // and reset discards all chapter evidence (no save-file persistence).
+    nightmare::MysteryNotebook notebook;
+    using nightmare::Clue;
+    using nightmare::Deduction;
+    assert(notebook.discoveredCount() == 0);
+    assert(!notebook.formDeduction(Deduction::RouteMismatch));
+    assert(notebook.inspect(Clue::DisturbedCompass));
+    assert(!notebook.inspect(Clue::DisturbedCompass));
+    assert(notebook.discoveredCount() == 1);
+    assert(!notebook.formDeduction(Deduction::RouteMismatch));
+    assert(notebook.inspect(Clue::ImpossibleFootprints));
+    assert(notebook.discoveredCount() == 2);
+    assert(notebook.formDeduction(Deduction::RouteMismatch));
+    assert(notebook.hasDeduction(Deduction::RouteMismatch));
+    assert(!notebook.formDeduction(Deduction::RouteMismatch));
+    assert(!notebook.hasDeduction(Deduction::MissingInterval));
+    assert(notebook.inspect(Clue::TornLogPage));
+    assert(notebook.formDeduction(Deduction::MissingInterval));
+    assert(notebook.hasDeduction(Deduction::MissingInterval));
+    assert(!notebook.inspect(static_cast<Clue>(255)));
+    notebook.reset();
+    assert(notebook.discoveredCount() == 0);
+    assert(!notebook.hasClue(Clue::DisturbedCompass));
+    assert(!notebook.hasDeduction(Deduction::RouteMismatch));
+    assert(!notebook.hasDeduction(Deduction::MissingInterval));
 
     std::cout << "EncounterController tests passed\n";
     return 0;
