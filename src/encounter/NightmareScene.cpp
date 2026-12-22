@@ -405,11 +405,16 @@ void NightmareScene::onReadWriting(CCObject*) {
     const bool firstRead = m_notebook.read(writing);
     if (firstRead) {
         const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1);
-        FLAlertLayer::create(
+        auto* writingPopup = FLAlertLayer::create(
             heading.c_str(),
             nightmare::ancientWritingTexts[index],
             "CLOSE"
-        )->show();
+        );
+        if (writingPopup) {
+            writingPopup->show();
+        } else if (m_resultLabel) {
+            m_resultLabel->setString("THE INSCRIPTION COULD NOT BE OPENED. YOUR DISCOVERY IS STILL RECORDED.");
+        }
     } else if (m_resultLabel) {
         m_resultLabel->setString("YOU HAVE ALREADY READ THIS ANCIENT WRITING.");
     }
