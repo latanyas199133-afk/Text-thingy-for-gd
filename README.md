@@ -53,7 +53,7 @@ GitHub Actions runs host-side tests, static safety checks, and builds the Androi
 
 ## Current limitations
 
-The installed prototype still uses a simple three-lane dodge scene and a question-mark visual placeholder. The mystery investigation, evidence journal, clue deductions, glitch creature redesign, richer environments, and varied escape gameplay are not implemented yet. Do not treat the design document as a playable update.
+The installed prototype still uses a simple three-lane dodge scene and a question-mark visual placeholder. The mystery investigation is only an early foundation: ancient-writing tablets and tentative comparisons are being added. The complete explorable chapter, glitch creature redesign, richer environments, and varied escape gameplay are not implemented yet. Do not treat the design document as a playable update.
 
 ## Testing
 
