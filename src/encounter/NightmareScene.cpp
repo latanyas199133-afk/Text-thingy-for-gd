@@ -377,9 +377,10 @@ void NightmareScene::onMoveRight(CCObject*) {
 
 void NightmareScene::refreshWritingSelection() {
     if (!m_writingSelectionLabel) return;
-    const auto index = m_selectedWriting + 1;
-    const std::string title = index <= nightmare::ancientWritingTitles.size()
-        ? nightmare::ancientWritingTitles[index - 1] : "UNTRANSLATED INSCRIPTION";
+    const auto selected = static_cast<std::size_t>(m_selectedWriting);
+    const auto index = selected + 1;
+    const std::string title = selected < nightmare::ancientWritingTitles.size()
+        ? nightmare::ancientWritingTitles[selected] : "UNTRANSLATED INSCRIPTION";
     const auto line = "WRITING " + std::to_string(index) + "/63 - " + title;
     m_writingSelectionLabel->setString(line.c_str());
 }
