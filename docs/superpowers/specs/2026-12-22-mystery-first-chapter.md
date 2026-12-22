@@ -34,8 +34,8 @@ The first playable chapter should be a compact investigation with one dangerous 
 
 ### Ancient-writing design rules
 
-- The only clues are ancient writings: carved tablets, inscriptions, scrolls, or other clearly ancient written records. No physical-object clues, footprints, compass anomalies, audio recordings, or modern documents.\n- The very first writing the player finds tells a mysterious story about the things. It should feel like an old account of a terrifying encounter, not a lore encyclopedia.\n- The first account may describe what a witness saw and what happened, but must not explain why the Horrors are coming after the crew or reveal their complete origin, identities, or hierarchy.
-- Later writings should add fragments, contradictions, and context to the first story. Each passage should support more than one interpretation until corroborated.
+- The only clues are ancient writings: carved tablets, inscriptions, scrolls, or other clearly ancient written records. No physical-object clues, footprints, compass anomalies, audio recordings, or modern documents.\n- The very first writing the player finds is only the opening fragment of a much larger ancient story about the things. It must be incomplete: it raises questions and withholds crucial events and context. The player must find additional ancient writings and connect their fragments to reconstruct the account.\n- The first account may describe what a witness saw and what happened, but must not explain why the Horrors are coming after the crew or reveal their complete origin, identities, or hierarchy.
+- Every later writing adds a distinct missing piece—new events, context, or a contradiction that changes how earlier passages are understood. The writings must connect into one larger account; they must not merely repeat the first fragment. The player cannot reconstruct the full account from the first writing alone.
 - Distinguish observation from interpretation in the journal.
 - A wrong theory should not silently become canon; let the player revise deductions.
 - Clues should connect across chapters. Avoid disposable collectibles that only award points.
@@ -62,9 +62,9 @@ Gameplay should vary between exploration, inspection, clue comparison, evasion, 
 
 ## Acceptance criteria for the next vertical slice
 
-- The player can explore and read at least three distinct ancient writings.\n- The first ancient writing tells a mysterious story about the things, without explaining their motive or origin.
-- The journal distinguishes what the ancient text literally says from what the player only hypothesizes.
-- At least one deduction requires comparing two ancient writings; it does not reveal the ultimate reason for the pursuit.
+- The player can explore and read at least three distinct ancient writings that each contribute a different piece of one larger story.\n- The first ancient writing tells a mysterious story about the things, without explaining their motive or origin.
+- The journal keeps each writing as a separate fragment, distinguishes what the text literally says from player hypotheses, and lets the player connect fragments into a larger account only after finding the required writings.
+- The player must find and connect multiple ancient writings to reconstruct a larger but still incomplete account; the first writing alone cannot unlock the story connection, and even the connected account does not reveal the ultimate reason for the pursuit.
 - The first Horror's manifestation is visibly glitch-based and contains no question-mark placeholder.
 - The chapter includes a meaningful evasion/escape sequence, not only lane switching.
 - The ending advances the mystery without revealing the seven-Horror hierarchy or final motive.
