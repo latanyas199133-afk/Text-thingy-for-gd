@@ -19,6 +19,14 @@ const char* stageName(nightmare::EncounterStage stage) {
     }
     return "";
 }
+
+const char* laneName(int lane) {
+    switch (lane) {
+        case 0: return "LEFT";
+        case 1: return "CENTER";
+        default: return "RIGHT";
+    }
+}
 }
 
 cocos2d::CCScene* NightmareScene::createScene() {
@@ -46,7 +54,7 @@ bool NightmareScene::init() {
     if (title) {
         title->setScale(0.75f);
         title->setColor({190, 185, 205});
-        title->setPosition({win.width / 2.0f, win.height * 0.82f});
+        title->setPosition({win.width / 2.0f, win.height * 0.88f});
         this->addChild(title);
     }
 
@@ -54,40 +62,78 @@ bool NightmareScene::init() {
     if (m_stageLabel) {
         m_stageLabel->setScale(0.9f);
         m_stageLabel->setColor({190, 35, 55});
-        m_stageLabel->setPosition({win.width / 2.0f, win.height * 0.63f});
+        m_stageLabel->setPosition({win.width / 2.0f, win.height * 0.77f});
         this->addChild(m_stageLabel);
     }
 
-    // A silent, deliberately incomplete silhouette mark. It never displays dialogue.
     m_entityMark = CCLabelBMFont::create("?", "bigFont.fnt");
     if (m_entityMark) {
         m_entityMark->setScale(2.4f);
         m_entityMark->setOpacity(0);
         m_entityMark->setColor({125, 15, 35});
-        m_entityMark->setPosition({win.width / 2.0f, win.height * 0.43f});
+        m_entityMark->setPosition({win.width / 2.0f, win.height * 0.59f});
         this->addChild(m_entityMark);
     }
 
-    auto warning = CCLabelBMFont::create(
-        "DO NOT LOOK AWAY",
-        "bigFont.fnt"
-    );
-    if (warning) {
-        warning->setScale(0.42f);
-        warning->setColor({95, 85, 105});
-        warning->setPosition({win.width / 2.0f, win.height * 0.24f});
-        this->addChild(warning);
+    m_warningLabel = CCLabelBMFont::create("MOVE. IT IS LISTENING.", "bigFont.fnt");
+    if (m_warningLabel) {
+        m_warningLabel->setScale(0.42f);
+        m_warningLabel->setColor({150, 35, 50});
+        m_warningLabel->setPosition({win.width / 2.0f, win.height * 0.49f});
+        this->addChild(m_warningLabel);
     }
+
+    m_playerMarker = CCLabelBMFont::create("O", "bigFont.fnt");
+    if (m_playerMarker) {
+        m_playerMarker->setScale(1.3f);
+        m_playerMarker->setColor({100, 205, 220});
+        this->addChild(m_playerMarker);
+        positionPlayer();
+    }
+
+    m_resultLabel = CCLabelBMFont::create("DODGE THE RED WARNING", "bigFont.fnt");
+    if (m_resultLabel) {
+        m_resultLabel->setScale(0.36f);
+        m_resultLabel->setColor({120, 110, 130});
+        m_resultLabel->setPosition({win.width / 2.0f, win.height * 0.28f});
+        this->addChild(m_resultLabel);
+    }
+
+    m_stabilityLabel = CCLabelBMFont::create("SIGNAL STABILITY: ***", "bigFont.fnt");
+    if (m_stabilityLabel) {
+        m_stabilityLabel->setScale(0.36f);
+        m_stabilityLabel->setColor({130, 115, 140});
+        m_stabilityLabel->setPosition({win.width / 2.0f, win.height * 0.20f});
+        this->addChild(m_stabilityLabel);
+    }
+
+    auto controls = CCMenu::create();
+    auto left = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("LEFT"),
+        this,
+        menu_selector(NightmareScene::onMoveLeft)
+    );
+    auto right = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("RIGHT"),
+        this,
+        menu_selector(NightmareScene::onMoveRight)
+    );
+    left->setPosition({-65.0f, 0.0f});
+    right->setPosition({65.0f, 0.0f});
+    controls->addChild(left);
+    controls->addChild(right);
+    controls->setPosition({win.width / 2.0f, win.height * 0.10f});
+    this->addChild(controls);
 
     auto returnButton = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("RETURN"),
         this,
         menu_selector(NightmareScene::onReturnToMenu)
     );
-    auto menu = CCMenu::create();
-    menu->addChild(returnButton);
-    menu->setPosition({win.width / 2.0f, win.height * 0.10f});
-    this->addChild(menu);
+    auto returnMenu = CCMenu::create();
+    returnMenu->addChild(returnButton);
+    returnMenu->setPosition({win.width - 55.0f, win.height - 28.0f});
+    this->addChild(returnMenu);
 
     m_controller.start(0x7E7E7u);
     this->scheduleUpdate();
@@ -96,8 +142,9 @@ bool NightmareScene::init() {
 
 void NightmareScene::update(float deltaSeconds) {
     m_controller.update(deltaSeconds);
-    m_visualClock += std::min(deltaSeconds, 0.1f);
+    m_visualClock += std::min(std::max(deltaSeconds, 0.0f), 0.1f);
     refreshStageText();
+    refreshAttackPresentation();
 
     if (m_entityMark) {
         const auto state = m_controller.snapshot();
@@ -113,8 +160,77 @@ void NightmareScene::update(float deltaSeconds) {
 }
 
 void NightmareScene::refreshStageText() {
-    if (!m_stageLabel) return;
-    m_stageLabel->setString(stageName(m_controller.snapshot().stage));
+    if (m_stageLabel) {
+        m_stageLabel->setString(stageName(m_controller.snapshot().stage));
+    }
+}
+
+int NightmareScene::laneForAttack(std::uint32_t attackIndex) const {
+    return static_cast<int>(((attackIndex * 2u) + 1u) % 3u);
+}
+
+void NightmareScene::refreshAttackPresentation() {
+    const auto state = m_controller.snapshot();
+
+    if (state.telegraphActive) {
+        const int targetLane = laneForAttack(state.attackIndex + 1u);
+        if (m_warningLabel) {
+            m_warningLabel->setString(
+                (std::string("WARNING: ") + laneName(targetLane)).c_str()
+            );
+            m_warningLabel->setColor({255, 35, 45});
+        }
+    } else if (state.attackActive) {
+        const int targetLane = laneForAttack(state.attackIndex);
+        if (m_warningLabel) {
+            m_warningLabel->setString("GLITCH STRIKE");
+            m_warningLabel->setColor({255, 15, 25});
+        }
+
+        if (state.attackIndex != m_lastResolvedAttack) {
+            m_lastResolvedAttack = state.attackIndex;
+            if (m_playerLane == targetLane) {
+                --m_stability;
+                if (m_resultLabel) m_resultLabel->setString("IT FOUND YOU.");
+                if (m_stability <= 0) {
+                    m_controller.start(0x7E7E7u);
+                    m_stability = 3;
+                    m_lastResolvedAttack = 0;
+                    if (m_resultLabel) m_resultLabel->setString("THE SIGNAL STARTS AGAIN.");
+                }
+                if (m_stabilityLabel) m_stabilityLabel->setString("SIGNAL STABILITY: **");
+            } else {
+                ++m_survivedAttacks;
+                if (m_resultLabel) m_resultLabel->setString("IT MISSED. FOR NOW.");
+            }
+        }
+    } else {
+        if (m_warningLabel) {
+            m_warningLabel->setString("MOVE. IT IS LISTENING.");
+            m_warningLabel->setColor({150, 35, 50});
+        }
+    }
+
+    if (state.finished && m_resultLabel) {
+        m_resultLabel->setString("IT DID NOT LEAVE.");
+    }
+}
+
+void NightmareScene::positionPlayer() {
+    if (!m_playerMarker) return;
+    const auto win = CCDirector::sharedDirector()->getWinSize();
+    const float x = win.width * (0.25f + 0.25f * static_cast<float>(m_playerLane));
+    m_playerMarker->setPosition({x, win.height * 0.37f});
+}
+
+void NightmareScene::onMoveLeft(CCObject*) {
+    m_playerLane = std::max(0, m_playerLane - 1);
+    positionPlayer();
+}
+
+void NightmareScene::onMoveRight(CCObject*) {
+    m_playerLane = std::min(2, m_playerLane + 1);
+    positionPlayer();
 }
 
 void NightmareScene::onReturnToMenu(CCObject*) {
