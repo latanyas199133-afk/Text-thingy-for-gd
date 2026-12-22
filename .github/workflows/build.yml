@@ -26,7 +26,7 @@ jobs:
         run: ./encounter-tests
       - name: Guard against save-data and normal-gameplay hooks
         run: |
-          if grep -R -nE 'CCUserDefault|GameStatsManager|saveGame|writeToFile|\\$modify[[:space:]]*\\([^)]*PlayLayer' src; then
+          if grep -R -nE 'CCUserDefault|GameStatsManager|saveGame|writeToFile|\$modify[[:space:]]*\\([^)]*PlayLayer' src; then
             echo "Unexpected persistence API or PlayLayer hook detected."
             exit 1
           fi
