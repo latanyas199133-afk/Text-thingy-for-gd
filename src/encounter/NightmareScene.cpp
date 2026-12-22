@@ -1,5 +1,8 @@
 #include "NightmareScene.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 using namespace geode::prelude;
 
 namespace {
@@ -92,7 +95,6 @@ bool NightmareScene::init() {
 }
 
 void NightmareScene::update(float deltaSeconds) {
-    CCLayerColor::update(deltaSeconds);
     m_controller.update(deltaSeconds);
     m_visualClock += std::min(deltaSeconds, 0.1f);
     refreshStageText();
