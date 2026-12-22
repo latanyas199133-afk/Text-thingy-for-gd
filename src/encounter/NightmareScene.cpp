@@ -67,6 +67,15 @@ bool NightmareScene::init() {
         this->addChild(m_stageLabel);
     }
 
+    m_corruptionOverlay = CCLabelBMFont::create("///////", "bigFont.fnt");
+    if (m_corruptionOverlay) {
+        m_corruptionOverlay->setScale(0.7f);
+        m_corruptionOverlay->setOpacity(0);
+        m_corruptionOverlay->setColor({110, 15, 35});
+        m_corruptionOverlay->setPosition({win.width / 2.0f, win.height * 0.68f});
+        this->addChild(m_corruptionOverlay);
+    }
+
     m_entityMark = CCLabelBMFont::create("?", "bigFont.fnt");
     if (m_entityMark) {
         m_entityMark->setScale(2.4f);
@@ -144,8 +153,28 @@ bool NightmareScene::init() {
 void NightmareScene::update(float deltaSeconds) {
     m_controller.update(deltaSeconds);
     m_visualClock += std::min(std::max(deltaSeconds, 0.0f), 0.1f);
+    const auto state = m_controller.snapshot();
     refreshStageText();
     refreshAttackPresentation();
+
+    if (state.attackActive) {
+        this->setColor({42, 0, 12});
+    } else if (state.stage >= nightmare::EncounterStage::Collapse &&
+               std::sin(m_visualClock * 17.0f) > 0.88f) {
+        this->setColor({28, 0, 20});
+    } else {
+        this->setColor({5, 3, 12});
+    }
+
+    if (m_corruptionOverlay) {
+        if (state.stage >= nightmare::EncounterStage::Collapse &&
+            state.stage <= nightmare::EncounterStage::Hunt) {
+            const float flicker = 0.18f + 0.30f * std::abs(std::sin(m_visualClock * 13.0f));
+            m_corruptionOverlay->setOpacity(static_cast<GLubyte>(flicker * 255.0f));
+        } else {
+            m_corruptionOverlay->setOpacity(0);
+        }
+    }
 
     if (m_entityMark) {
         const auto state = m_controller.snapshot();
