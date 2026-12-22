@@ -8,6 +8,21 @@
 - The Android launcher creates an OpenGL ES 2 context for the Cocos2d renderer. This makes a custom GLES2 rendering path technically plausible on Android64, but does not prove it is safe or performant inside a live Geometry Dash scene. See the launcher integration description: https://deepwiki.com/geode-sdk/android-launcher/2.1-geometrydashactivity
 - The current NightmareScene is a flat CCLayerColor scene with labels and buttons. It is not 3D and must not be described as such.
 
+## SDK surface checked against Geode headers
+
+The current Geode SDK source exposes the following relevant Cocos interfaces:
+
+- `CCNode::draw()` is virtual, so a dedicated node can own a draw callback without replacing the scene or hooking the global renderer.
+- `CCGLProgram` exposes `initWithVertexShaderByteArray`, `addAttribute`, `link`, `use`, `getUniformLocationForName`, and matrix/vector uniform setters.
+- The GL state cache exposes helpers including `ccGLUseProgram`, `ccGLBlendFunc`, texture binding, and VAO binding.
+
+Header references:
+- https://github.com/geode-sdk/geode/blob/main/loader/include/Geode/cocos/base_nodes/CCNode.h
+- https://github.com/geode-sdk/geode/blob/main/loader/include/Geode/cocos/shaders/CCGLProgram.h
+- https://github.com/geode-sdk/geode/blob/main/loader/include/Geode/cocos/shaders/ccGLStateCache.h
+
+This confirms that the SDK has a viable *entry point* for a custom draw node and shader program. It does **not** confirm a safe depth-buffer configuration or complete GL-state save/restore helper. The implementation must explicitly manage and restore every state it changes, and must be compiled against the exact SDK before any Android runtime test. Avoid calling this a working renderer until that proof exists.
+
 ## Candidate implementation
 
 Use a dedicated Cocos node that owns a small, isolated GLES2 renderer:
