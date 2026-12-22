@@ -403,7 +403,7 @@ void NightmareScene::onReadWriting(CCObject*) {
     const auto writing = static_cast<nightmare::AncientWriting>(m_selectedWriting);
     const bool firstRead = m_notebook.read(writing);
     if (m_resultLabel) {
-        const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1) + "\\n\\n";
+        const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1) + "\n\n";
         const std::string text = heading + nightmare::ancientWritingTexts[index];
         m_resultLabel->setString(firstRead ? text.c_str() : "YOU HAVE ALREADY READ THIS ANCIENT WRITING.");
     }
