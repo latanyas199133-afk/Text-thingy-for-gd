@@ -1,4 +1,5 @@
 #include "NightmareScene.hpp"
+#include "AncientWritingArchive.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -120,6 +121,14 @@ bool NightmareScene::init() {
         this->addChild(m_resultLabel);
     }
 
+    m_writingSelectionLabel = CCLabelBMFont::create("WRITING 1/63", "bigFont.fnt");
+    if (m_writingSelectionLabel) {
+        m_writingSelectionLabel->setScale(0.29f);
+        m_writingSelectionLabel->setColor({175, 155, 190});
+        m_writingSelectionLabel->setPosition({win.width / 2.0f, win.height * 0.385f});
+        this->addChild(m_writingSelectionLabel);
+    }
+
     m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/63", "bigFont.fnt");
     if (m_notebookLabel) {
         m_notebookLabel->setScale(0.32f);
@@ -138,42 +147,31 @@ bool NightmareScene::init() {
 
     // Every clue is an ancient written account. No physical-object clues.
     auto evidenceMenu = CCMenu::create();
-    auto firstSprite = ButtonSprite::create("TABLET I");
-    auto secondSprite = ButtonSprite::create("TABLET II");
-    auto thirdSprite = ButtonSprite::create("TABLET III");
+    auto previousSprite = ButtonSprite::create("< PREVIOUS");
+    auto readSprite = ButtonSprite::create("READ WRITING");
+    auto nextSprite = ButtonSprite::create("NEXT >");
     auto compareSprite = ButtonSprite::create("CONNECT STORY");
-    if (!evidenceMenu || !firstSprite || !secondSprite || !thirdSprite || !compareSprite) {
-        return false;
-    }
-    firstSprite->setScale(0.62f);
-    secondSprite->setScale(0.62f);
-    thirdSprite->setScale(0.62f);
-    compareSprite->setScale(0.62f);
-    auto firstButton = CCMenuItemSpriteExtra::create(
-        firstSprite, this, menu_selector(NightmareScene::onReadFirstWriting)
-    );
-    auto secondButton = CCMenuItemSpriteExtra::create(
-        secondSprite, this, menu_selector(NightmareScene::onReadSecondWriting)
-    );
-    auto thirdButton = CCMenuItemSpriteExtra::create(
-        thirdSprite, this, menu_selector(NightmareScene::onReadThirdWriting)
-    );
-    auto compareButton = CCMenuItemSpriteExtra::create(
-        compareSprite, this, menu_selector(NightmareScene::onConnectStory)
-    );
-    if (!firstButton || !secondButton || !thirdButton || !compareButton) {
-        return false;
-    }
-    firstButton->setPosition({-150.0f, 0.0f});
-    secondButton->setPosition({-50.0f, 0.0f});
-    thirdButton->setPosition({50.0f, 0.0f});
-    compareButton->setPosition({150.0f, 0.0f});
-    evidenceMenu->addChild(firstButton);
-    evidenceMenu->addChild(secondButton);
-    evidenceMenu->addChild(thirdButton);
+    if (!evidenceMenu || !previousSprite || !readSprite || !nextSprite || !compareSprite) return false;
+    previousSprite->setScale(0.55f);
+    readSprite->setScale(0.62f);
+    nextSprite->setScale(0.55f);
+    compareSprite->setScale(0.55f);
+    auto previousButton = CCMenuItemSpriteExtra::create(previousSprite, this, menu_selector(NightmareScene::onPreviousWriting));
+    auto readButton = CCMenuItemSpriteExtra::create(readSprite, this, menu_selector(NightmareScene::onReadWriting));
+    auto nextButton = CCMenuItemSpriteExtra::create(nextSprite, this, menu_selector(NightmareScene::onNextWriting));
+    auto compareButton = CCMenuItemSpriteExtra::create(compareSprite, this, menu_selector(NightmareScene::onConnectStory));
+    if (!previousButton || !readButton || !nextButton || !compareButton) return false;
+    previousButton->setPosition({-150.0f, 0.0f});
+    readButton->setPosition({-40.0f, 0.0f});
+    nextButton->setPosition({75.0f, 0.0f});
+    compareButton->setPosition({190.0f, 0.0f});
+    evidenceMenu->addChild(previousButton);
+    evidenceMenu->addChild(readButton);
+    evidenceMenu->addChild(nextButton);
     evidenceMenu->addChild(compareButton);
     evidenceMenu->setPosition({win.width / 2.0f, win.height * 0.34f});
     this->addChild(evidenceMenu);
+    refreshWritingSelection();
 
     // Treat essential controls as required UI: if any allocation fails,
     // abort scene initialization instead of leaving an unusable encounter.
@@ -377,42 +375,41 @@ void NightmareScene::onMoveRight(CCObject*) {
     positionPlayer();
 }
 
-void NightmareScene::onReadFirstWriting(CCObject*) {
-    const bool first = m_notebook.read(nightmare::AncientWriting::FirstAccount);
-    if (m_resultLabel) {
-        m_resultLabel->setString(first
-            ? "ANCIENT ACCOUNT I\n\nA WATCHMAN WROTE OF FIGURES BEYOND THE WALL.\nTHE ROAD WAS EMPTY. THEN ONE STOOD AT ITS END.\nHE LOOKED AWAY. WHEN HE LOOKED BACK, IT WAS CLOSER.\nBY DAWN, THE VILLAGE WAS SILENT.\nTHE LAST LINE WAS CARVED AGAIN AND AGAIN:\nTHEY HAD ALREADY FOUND US."
-            : "YOU HAVE ALREADY READ THIS ANCIENT ACCOUNT.");
-    }
-    if (m_notebookLabel) {
-        const auto count = std::to_string(m_notebook.readCount());
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63").c_str());
-    }
+void NightmareScene::refreshWritingSelection() {
+    if (!m_writingSelectionLabel) return;
+    const auto index = m_selectedWriting + 1;
+    const std::string title = index <= nightmare::ancientWritingTitles.size()
+        ? nightmare::ancientWritingTitles[index - 1] : "UNTRANSLATED INSCRIPTION";
+    const auto line = "WRITING " + std::to_string(index) + "/63 - " + title;
+    m_writingSelectionLabel->setString(line.c_str());
 }
 
-void NightmareScene::onReadSecondWriting(CCObject*) {
-    const bool first = m_notebook.read(nightmare::AncientWriting::SecondFragment);
-    if (m_resultLabel) {
-        m_resultLabel->setString(first
-            ? "ANCIENT FRAGMENT II\n\nTHE SCRIBE REFUSED TO NAME WHAT HE SAW.\nHE WROTE ONLY OF THE MOMENT IT APPEARED...\nTHE REST OF THE STONE IS WORN AWAY."
-            : "YOU HAVE ALREADY READ THIS ANCIENT FRAGMENT.");
-    }
-    if (m_notebookLabel) {
-        const auto count = std::to_string(m_notebook.readCount());
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63").c_str());
-    }
+void NightmareScene::onPreviousWriting(CCObject*) {
+    m_selectedWriting = (m_selectedWriting + 62) % 63;
+    refreshWritingSelection();
 }
 
-void NightmareScene::onReadThirdWriting(CCObject*) {
-    const bool first = m_notebook.read(nightmare::AncientWriting::ThirdFragment);
+void NightmareScene::onNextWriting(CCObject*) {
+    m_selectedWriting = (m_selectedWriting + 1) % 63;
+    refreshWritingSelection();
+}
+
+void NightmareScene::onReadWriting(CCObject*) {
+    const auto index = static_cast<std::size_t>(m_selectedWriting);
+    if (index >= nightmare::ancientWritingTexts.size()) {
+        if (m_resultLabel) m_resultLabel->setString("THIS ANCIENT INSCRIPTION HAS NOT BEEN TRANSLATED YET.");
+        return;
+    }
+    const auto writing = static_cast<nightmare::AncientWriting>(m_selectedWriting);
+    const bool firstRead = m_notebook.read(writing);
     if (m_resultLabel) {
-        m_resultLabel->setString(first
-            ? "ANCIENT FRAGMENT III\n\n...AND THE WATCHERS DISAGREED ON HOW MANY THEY SAW.\nTHIS SENTENCE IS BROKEN. THE MEANING IS UNCLEAR."
-            : "YOU HAVE ALREADY READ THIS ANCIENT FRAGMENT.");
+        const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1) + "\\n\\n";
+        const std::string text = heading + nightmare::ancientWritingTexts[index];
+        m_resultLabel->setString(firstRead ? text.c_str() : "YOU HAVE ALREADY READ THIS ANCIENT WRITING.");
     }
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63").c_str());
+        m_notebookLabel->setString(("ANCIENT WRITINGS READ: " + count + "/63").c_str());
     }
 }
 
