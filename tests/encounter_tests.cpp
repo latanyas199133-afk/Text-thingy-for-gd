@@ -1,4 +1,5 @@
 #include "encounter/EncounterController.hpp"
+#include "encounter/SceneLifecycle.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -11,6 +12,30 @@ using nightmare::EncounterEvent;
 using nightmare::EncounterStage;
 
 int main() {
+    // Only one arena may be open at a time; closing permits a fresh open.
+    assert(nightmare::SceneLifecycle::tryOpen());
+    assert(!nightmare::SceneLifecycle::tryOpen());
+    nightmare::SceneLifecycle::markClosed();
+    assert(nightmare::SceneLifecycle::tryOpen());
+    nightmare::SceneLifecycle::markClosed();
+
+    // Return is idempotent; a failed transition can be retried safely.
+    nightmare::SceneLifecycle firstScene;
+    assert(!firstScene.isLeaving());
+    assert(firstScene.beginLeaving());
+    assert(firstScene.isLeaving());
+    assert(!firstScene.beginLeaving());
+    firstScene.cancelLeaving();
+    assert(!firstScene.isLeaving());
+    assert(firstScene.beginLeaving());
+    assert(!firstScene.beginLeaving());
+
+    // Exit guards belong to each scene instance.
+    nightmare::SceneLifecycle secondScene;
+    assert(secondScene.beginLeaving());
+    assert(firstScene.isLeaving());
+    assert(secondScene.isLeaving());
+
     EncounterController first;
     EncounterController second;
     first.start(12345u);
