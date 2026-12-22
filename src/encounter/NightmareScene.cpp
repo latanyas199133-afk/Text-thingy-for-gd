@@ -133,7 +133,6 @@ bool NightmareScene::init() {
         m_writingMarkers.push_back(marker);
     }
     positionPlayer();
-    }
 
     m_resultLabel = CCLabelBMFont::create("DODGE THE RED WARNING", "bigFont.fnt");
     if (m_resultLabel) {
@@ -143,7 +142,7 @@ bool NightmareScene::init() {
         this->addChild(m_resultLabel);
     }
 
-remove writing selection    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/63", "bigFont.fnt");
+    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/63", "bigFont.fnt");
     if (m_notebookLabel) {
         m_notebookLabel->setScale(0.32f);
         m_notebookLabel->setColor({135, 155, 165});
@@ -449,7 +448,7 @@ void NightmareScene::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
     ccTouchEnded(touch, event);
 }
 
-remove cycling methodsvoid NightmareScene::onReadWriting(CCObject*) {
+void NightmareScene::onReadWriting(CCObject*) {
     if (m_nearbyWriting < 0 || m_nearbyWriting >= 63) return;
     const auto index = static_cast<std::size_t>(m_nearbyWriting);
     if (index >= nightmare::ancientWritingTexts.size()) {
