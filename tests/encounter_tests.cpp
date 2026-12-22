@@ -1,6 +1,7 @@
 #include "encounter/EncounterController.hpp"
 #include "encounter/SceneLifecycle.hpp"
 #include "encounter/MysteryNotebook.hpp"
+#include "encounter/AncientWritingArchive.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -204,6 +205,15 @@ int main() {
     using nightmare::AncientWriting;
     using nightmare::Deduction;
     assert(nightmare::MysteryNotebook::writingCount == 63);
+    assert(nightmare::ancientWritingTitles.size() == 13);
+    assert(nightmare::ancientWritingTexts.size() == 13);
+    for (std::size_t i = 0; i < 12; ++i) {
+        const std::string passage = nightmare::ancientWritingTexts[i];
+        assert(passage.find("weapon") == std::string::npos);
+        assert(passage.find("Weapon") == std::string::npos);
+    }
+    assert(std::string(nightmare::ancientWritingTexts[12]).find("weapon") != std::string::npos);
+
     assert(notebook.readCount() == 0);
     assert(!notebook.connectStory());
     assert(notebook.read(AncientWriting::FirstAccount));
