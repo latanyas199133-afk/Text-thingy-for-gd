@@ -166,9 +166,9 @@ Writing 13 opens a new question: the old account claims there was something the 
 
 > There is one passage the copyists were ordered to leave apart.
 >
-> It tells of a thing made in an age whose name has been lost. The figures approached it—and withdrew.
+> It tells of a weapon made in an age whose name has been lost. The old account says it was raised against the figures. One fell, and did not rise again.
 >
-> The scribe who preserved this line did not know whether it was a weapon, a warning, or something older than either word.
+> The scribe gives no shape, name, or method.
 >
 > The rest of the passage has been broken away.
 >
