@@ -58,7 +58,12 @@ bool NightmareScene::init() {
         return false;
     }
 
-    auto win = CCDirector::sharedDirector()->getWinSize();
+    auto* director = CCDirector::sharedDirector();
+    if (!director) {
+        log::error("Nightmare Engine: director unavailable during arena initialization");
+        return false;
+    }
+    auto win = director->getWinSize();
 
     auto title = CCLabelBMFont::create("NIGHTMARE ENGINE", "bigFont.fnt");
     if (title) {
@@ -211,7 +216,12 @@ void NightmareScene::update(float deltaSeconds) {
             const int teleportSlot = static_cast<int>(m_visualClock / 2.7f);
             if (teleportSlot != m_lastTeleportSlot) {
                 m_lastTeleportSlot = teleportSlot;
-                const auto win = CCDirector::sharedDirector()->getWinSize();
+                auto* director = CCDirector::sharedDirector();
+                if (!director) {
+                    m_entityMark->setOpacity(0);
+                    return;
+                }
+                const auto win = director->getWinSize();
                 const int lane = (teleportSlot * 7 + 1) % 3;
                 const float heightOffset = (teleportSlot % 2 == 0) ? 0.0f : 0.07f;
                 const float x = win.width * (0.25f + 0.25f * static_cast<float>(lane));
@@ -284,7 +294,9 @@ void NightmareScene::refreshAttackPresentation() {
 
 void NightmareScene::positionPlayer() {
     if (!m_playerMarker) return;
-    const auto win = CCDirector::sharedDirector()->getWinSize();
+    auto* director = CCDirector::sharedDirector();
+    if (!director) return;
+    const auto win = director->getWinSize();
     const float x = win.width * (0.25f + 0.25f * static_cast<float>(m_playerLane));
     m_playerMarker->setPosition({x, win.height * 0.37f});
 }
@@ -303,7 +315,11 @@ void NightmareScene::onReturnToMenu(CCObject*) {
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
-    CCDirector::sharedDirector()->popScene();
+    if (auto* director = CCDirector::sharedDirector()) {
+        director->popScene();
+    } else {
+        log::error("Nightmare Engine: director unavailable while returning to menu");
+    }
 }
 
 void NightmareScene::onExit() {
