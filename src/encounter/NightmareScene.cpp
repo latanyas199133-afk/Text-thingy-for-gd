@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -105,12 +106,33 @@ bool NightmareScene::init() {
         this->addChild(m_warningLabel);
     }
 
+    m_worldLayer = CCNode::create();
+    if (!m_worldLayer) return false;
+    this->addChild(m_worldLayer, 1);
+
     m_playerMarker = CCLabelBMFont::create("O", "bigFont.fnt");
     if (m_playerMarker) {
         m_playerMarker->setScale(1.3f);
         m_playerMarker->setColor({100, 205, 220});
-        this->addChild(m_playerMarker);
-        positionPlayer();
+        m_worldLayer->addChild(m_playerMarker, 3);
+    }
+
+    m_playerWorldPosition = {1100.0f, 900.0f};
+    for (int i = 0; i < 63; ++i) {
+        const int column = i % 9;
+        const int row = i / 9;
+        const cocos2d::CCPoint point(180.0f + column * 230.0f, 160.0f + row * 190.0f);
+        m_writingPositions.push_back(point);
+        auto marker = CCLabelBMFont::create("III", "bigFont.fnt");
+        if (!marker) return false;
+        marker->setScale(0.62f);
+        marker->setColor({185, 165, 125});
+        marker->setOpacity(210);
+        marker->setPosition(point);
+        m_worldLayer->addChild(marker, 2);
+        m_writingMarkers.push_back(marker);
+    }
+    positionPlayer();
     }
 
     m_resultLabel = CCLabelBMFont::create("DODGE THE RED WARNING", "bigFont.fnt");
@@ -121,15 +143,7 @@ bool NightmareScene::init() {
         this->addChild(m_resultLabel);
     }
 
-    m_writingSelectionLabel = CCLabelBMFont::create("WRITING 1/63", "bigFont.fnt");
-    if (m_writingSelectionLabel) {
-        m_writingSelectionLabel->setScale(0.29f);
-        m_writingSelectionLabel->setColor({175, 155, 190});
-        m_writingSelectionLabel->setPosition({win.width / 2.0f, win.height * 0.385f});
-        this->addChild(m_writingSelectionLabel);
-    }
-
-    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/63", "bigFont.fnt");
+remove writing selection    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/63", "bigFont.fnt");
     if (m_notebookLabel) {
         m_notebookLabel->setScale(0.32f);
         m_notebookLabel->setColor({135, 155, 165});
@@ -145,59 +159,44 @@ bool NightmareScene::init() {
         this->addChild(m_stabilityLabel);
     }
 
-    // Every clue is an ancient written account. No physical-object clues.
-    auto evidenceMenu = CCMenu::create();
-    auto previousSprite = ButtonSprite::create("< PREVIOUS");
+    // Reading interaction is contextual: the button only appears beside a writing.
+    auto readMenu = CCMenu::create();
     auto readSprite = ButtonSprite::create("READ WRITING");
-    auto nextSprite = ButtonSprite::create("NEXT >");
+    if (!readMenu || !readSprite) return false;
+    readSprite->setScale(0.68f);
+    m_readButton = CCMenuItemSpriteExtra::create(readSprite, this, menu_selector(NightmareScene::onReadWriting));
+    if (!m_readButton) return false;
+    m_readButton->setPosition({0.0f, 0.0f});
+    m_readButton->setVisible(false);
+    m_readButton->setEnabled(false);
+    readMenu->addChild(m_readButton);
+    readMenu->setPosition({win.width * 0.78f, win.height * 0.14f});
+    this->addChild(readMenu, 10);
+
+    auto compareMenu = CCMenu::create();
     auto compareSprite = ButtonSprite::create("CONNECT STORY");
-    if (!evidenceMenu || !previousSprite || !readSprite || !nextSprite || !compareSprite) return false;
-    previousSprite->setScale(0.55f);
-    readSprite->setScale(0.62f);
-    nextSprite->setScale(0.55f);
-    compareSprite->setScale(0.55f);
-    auto previousButton = CCMenuItemSpriteExtra::create(previousSprite, this, menu_selector(NightmareScene::onPreviousWriting));
-    auto readButton = CCMenuItemSpriteExtra::create(readSprite, this, menu_selector(NightmareScene::onReadWriting));
-    auto nextButton = CCMenuItemSpriteExtra::create(nextSprite, this, menu_selector(NightmareScene::onNextWriting));
+    if (!compareMenu || !compareSprite) return false;
+    compareSprite->setScale(0.48f);
     auto compareButton = CCMenuItemSpriteExtra::create(compareSprite, this, menu_selector(NightmareScene::onConnectStory));
-    if (!previousButton || !readButton || !nextButton || !compareButton) return false;
-    previousButton->setPosition({-140.0f, 0.0f});
-    readButton->setPosition({0.0f, 0.0f});
-    nextButton->setPosition({140.0f, 0.0f});
-    compareButton->setPosition({0.0f, -48.0f});
-    evidenceMenu->addChild(previousButton);
-    evidenceMenu->addChild(readButton);
-    evidenceMenu->addChild(nextButton);
-    evidenceMenu->addChild(compareButton);
-    evidenceMenu->setPosition({win.width / 2.0f, win.height * 0.34f});
-    this->addChild(evidenceMenu);
-    refreshWritingSelection();
+    if (!compareButton) return false;
+    compareMenu->addChild(compareButton);
+    compareMenu->setPosition({win.width * 0.78f, win.height * 0.065f});
+    this->addChild(compareMenu, 10);
 
-    // Treat essential controls as required UI: if any allocation fails,
-    // abort scene initialization instead of leaving an unusable encounter.
-    auto controls = CCMenu::create();
-    auto leftSprite = ButtonSprite::create("LEFT");
-    auto rightSprite = ButtonSprite::create("RIGHT");
-    if (!controls || !leftSprite || !rightSprite) {
-        return false;
-    }
-
-    auto left = CCMenuItemSpriteExtra::create(
-        leftSprite, this, menu_selector(NightmareScene::onMoveLeft)
-    );
-    auto right = CCMenuItemSpriteExtra::create(
-        rightSprite, this, menu_selector(NightmareScene::onMoveRight)
-    );
-    if (!left || !right) {
-        return false;
-    }
-
-    left->setPosition({-65.0f, 0.0f});
-    right->setPosition({65.0f, 0.0f});
-    controls->addChild(left);
-    controls->addChild(right);
-    controls->setPosition({win.width / 2.0f, win.height * 0.085f});
-    this->addChild(controls);
+    // A touch-driven analog joystick replaces the old left/right lane buttons.
+    m_joystickBase = CCLabelBMFont::create("O", "bigFont.fnt");
+    m_joystickKnob = CCLabelBMFont::create("O", "bigFont.fnt");
+    if (!m_joystickBase || !m_joystickKnob) return false;
+    m_joystickBase->setScale(2.8f);
+    m_joystickBase->setOpacity(125);
+    m_joystickBase->setColor({100, 120, 145});
+    m_joystickBase->setPosition({win.width * 0.15f, win.height * 0.17f});
+    m_joystickKnob->setScale(1.25f);
+    m_joystickKnob->setColor({170, 205, 220});
+    m_joystickKnob->setPosition(m_joystickBase->getPosition());
+    this->addChild(m_joystickBase, 20);
+    this->addChild(m_joystickKnob, 21);
+    this->setTouchEnabled(true);
 
     auto returnSprite = ButtonSprite::create("RETURN");
     auto returnMenu = CCMenu::create();
@@ -217,6 +216,7 @@ bool NightmareScene::init() {
     this->addChild(returnMenu);
 
     m_controller.start(0x7E7E7u);
+    refreshNearbyWriting();
     this->scheduleUpdate();
     return true;
 }
@@ -226,6 +226,17 @@ void NightmareScene::update(float deltaSeconds) {
     if (std::isfinite(deltaSeconds) && deltaSeconds > 0.0f) {
         m_visualClock += std::min(deltaSeconds, 0.1f);
     }
+    if (m_joystickTouch) {
+        const float moveSpeed = 255.0f;
+        const float dt = std::min(std::max(deltaSeconds, 0.0f), 0.05f);
+        m_playerWorldPosition.x += m_joystickVector.x * moveSpeed * dt;
+        m_playerWorldPosition.y += m_joystickVector.y * moveSpeed * dt;
+        m_playerWorldPosition.x = std::max(80.0f, std::min(2120.0f, m_playerWorldPosition.x));
+        m_playerWorldPosition.y = std::max(80.0f, std::min(1420.0f, m_playerWorldPosition.y));
+        m_playerLane = m_playerWorldPosition.x < 800.0f ? 0 : (m_playerWorldPosition.x > 1400.0f ? 2 : 1);
+        positionPlayer();
+    }
+    refreshNearbyWriting();
     const auto state = m_controller.snapshot();
     refreshStageText();
     refreshAttackPresentation();
@@ -357,51 +368,95 @@ void NightmareScene::resetEncounterPresentation() {
 }
 
 void NightmareScene::positionPlayer() {
-    if (!m_playerMarker) return;
+    if (!m_playerMarker || !m_worldLayer) return;
     auto* director = CCDirector::sharedDirector();
     if (!director) return;
     const auto win = director->getWinSize();
-    const float x = win.width * (0.25f + 0.25f * static_cast<float>(m_playerLane));
-    m_playerMarker->setPosition({x, win.height * 0.37f});
+    m_playerMarker->setPosition(m_playerWorldPosition);
+    const float minX = std::min(0.0f, win.width - 2200.0f);
+    const float minY = std::min(0.0f, win.height - 1500.0f);
+    const float cameraX = std::max(minX, std::min(0.0f, win.width * 0.5f - m_playerWorldPosition.x));
+    const float cameraY = std::max(minY, std::min(0.0f, win.height * 0.5f - m_playerWorldPosition.y));
+    m_worldLayer->setPosition({cameraX, cameraY});
 }
 
-void NightmareScene::onMoveLeft(CCObject*) {
-    m_playerLane = std::max(0, m_playerLane - 1);
-    positionPlayer();
+void NightmareScene::refreshNearbyWriting() {
+    float closestDistance = 72.0f;
+    int closest = -1;
+    for (int i = 0; i < static_cast<int>(m_writingPositions.size()); ++i) {
+        const auto point = m_writingPositions[static_cast<std::size_t>(i)];
+        const float dx = point.x - m_playerWorldPosition.x;
+        const float dy = point.y - m_playerWorldPosition.y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closest = i;
+        }
+    }
+    m_nearbyWriting = closest;
+    if (m_readButton) {
+        m_readButton->setVisible(closest >= 0);
+        m_readButton->setEnabled(closest >= 0);
+    }
+    if (m_resultLabel && closest >= 0) {
+        const auto message = std::string("ANCIENT WRITING NEARBY: ") + std::to_string(closest + 1);
+        m_resultLabel->setString(message.c_str());
+    }
 }
 
-void NightmareScene::onMoveRight(CCObject*) {
-    m_playerLane = std::min(2, m_playerLane + 1);
-    positionPlayer();
+bool NightmareScene::ccTouchBegan(CCTouch* touch, CCEvent*) {
+    if (!touch || m_joystickTouch) return false;
+    auto* director = CCDirector::sharedDirector();
+    if (!director) return false;
+    const auto win = director->getWinSize();
+    const auto point = touch->getLocation();
+    if (point.x > win.width * 0.34f || point.y > win.height * 0.34f) return false;
+    m_joystickTouch = touch;
+    m_joystickVector = {0.0f, 0.0f};
+    if (m_joystickKnob && m_joystickBase) m_joystickKnob->setPosition(m_joystickBase->getPosition());
+    return true;
 }
 
-void NightmareScene::refreshWritingSelection() {
-    if (!m_writingSelectionLabel) return;
-    const auto selected = static_cast<std::size_t>(m_selectedWriting);
-    const auto index = selected + 1;
-    const std::string title = selected < nightmare::ancientWritingTitles.size()
-        ? nightmare::ancientWritingTitles[selected] : "UNTRANSLATED INSCRIPTION";
-    const auto line = "WRITING " + std::to_string(index) + "/63 - " + title;
-    m_writingSelectionLabel->setString(line.c_str());
+void NightmareScene::ccTouchMoved(CCTouch* touch, CCEvent*) {
+    if (!touch || touch != m_joystickTouch || !m_joystickBase || !m_joystickKnob) return;
+    const auto point = touch->getLocation();
+    const auto origin = m_joystickBase->getPosition();
+    float dx = point.x - origin.x;
+    float dy = point.y - origin.y;
+    const float length = std::sqrt(dx * dx + dy * dy);
+    const float radius = 48.0f;
+    if (length > radius && length > 0.0f) {
+        dx = dx / length * radius;
+        dy = dy / length * radius;
+    }
+    m_joystickVector = {dx / radius, dy / radius};
+    const float magnitude = std::sqrt(m_joystickVector.x * m_joystickVector.x + m_joystickVector.y * m_joystickVector.y);
+    if (magnitude > 1.0f) {
+        m_joystickVector.x /= magnitude;
+        m_joystickVector.y /= magnitude;
+    }
+    m_joystickKnob->setPosition({origin.x + dx, origin.y + dy});
 }
 
-void NightmareScene::onPreviousWriting(CCObject*) {
-    m_selectedWriting = (m_selectedWriting + 62) % 63;
-    refreshWritingSelection();
+void NightmareScene::ccTouchEnded(CCTouch* touch, CCEvent*) {
+    if (touch != m_joystickTouch) return;
+    m_joystickTouch = nullptr;
+    m_joystickVector = {0.0f, 0.0f};
+    if (m_joystickKnob && m_joystickBase) m_joystickKnob->setPosition(m_joystickBase->getPosition());
 }
 
-void NightmareScene::onNextWriting(CCObject*) {
-    m_selectedWriting = (m_selectedWriting + 1) % 63;
-    refreshWritingSelection();
+void NightmareScene::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    ccTouchEnded(touch, event);
 }
 
-void NightmareScene::onReadWriting(CCObject*) {
-    const auto index = static_cast<std::size_t>(m_selectedWriting);
+remove cycling methodsvoid NightmareScene::onReadWriting(CCObject*) {
+    if (m_nearbyWriting < 0 || m_nearbyWriting >= 63) return;
+    const auto index = static_cast<std::size_t>(m_nearbyWriting);
     if (index >= nightmare::ancientWritingTexts.size()) {
         if (m_resultLabel) m_resultLabel->setString("THIS ANCIENT INSCRIPTION HAS NOT BEEN TRANSLATED YET.");
         return;
     }
-    const auto writing = static_cast<nightmare::AncientWriting>(m_selectedWriting);
+    const auto writing = static_cast<nightmare::AncientWriting>(m_nearbyWriting);
     const bool firstRead = m_notebook.read(writing);
     const std::string heading = "ANCIENT WRITING " + std::to_string(index + 1);
     auto* writingPopup = FLAlertLayer::create(
@@ -417,6 +472,11 @@ void NightmareScene::onReadWriting(CCObject*) {
     } else if (m_resultLabel) {
         m_resultLabel->setString("THE INSCRIPTION COULD NOT BE OPENED. YOUR DISCOVERY IS STILL RECORDED.");
     }
+    if (index < m_writingMarkers.size()) {
+        m_writingMarkers[index]->setColor({95, 175, 190});
+        m_writingMarkers[index]->setOpacity(255);
+    }
+    refreshNearbyWriting();
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
         m_notebookLabel->setString(("ANCIENT WRITINGS READ: " + count + "/63").c_str());
