@@ -3,12 +3,20 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
 using namespace geode::prelude;
 
 namespace {
+void drawPolygon(cocos2d::CCDrawNode* node, std::initializer_list<cocos2d::CCPoint> vertices,
+                 const cocos2d::ccColor4F& fill) {
+    if (!node || vertices.size() < 3) return;
+    std::vector<cocos2d::CCPoint> points(vertices);
+    node->drawPolygon(points.data(), static_cast<unsigned int>(points.size()), fill, 0.0f, fill);
+}
+
 const char* stageName(nightmare::EncounterStage stage) {
     using nightmare::EncounterStage;
     switch (stage) {
@@ -89,13 +97,36 @@ bool NightmareScene::init() {
         this->addChild(m_corruptionOverlay);
     }
 
-    m_entityMark = CCLabelBMFont::create("///", "bigFont.fnt");
+    // The Horror is a broken humanoid silhouette, not a floating text glyph.
+    // Detached shards and mismatched limbs make its outline visibly unstable.
+    m_entityMark = CCDrawNode::create();
     if (m_entityMark) {
-        m_entityMark->setScale(2.4f);
+        const cocos2d::ccColor4F voidInk{0.008f, 0.002f, 0.012f, 1.0f};
+        const cocos2d::ccColor4F redInk{0.48f, 0.015f, 0.075f, 1.0f};
+        const cocos2d::ccColor4F paleGlitch{0.72f, 0.12f, 0.24f, 1.0f};
+        drawPolygon(m_entityMark, {{-17, 53}, {-7, 68}, {12, 61}, {19, 43},
+                                   {11, 27}, {-12, 29}, {-21, 43}}, voidInk);
+        drawPolygon(m_entityMark, {{-12, 27}, {12, 27}, {19, -13}, {6, -25},
+                                   {-17, -16}}, voidInk);
+        drawPolygon(m_entityMark, {{-13, 20}, {-34, 5}, {-51, -21}, {-44, -27},
+                                   {-22, -7}, {-2, 8}}, voidInk);
+        drawPolygon(m_entityMark, {{12, 21}, {29, 8}, {43, -13}, {51, -7},
+                                   {40, 18}, {19, 34}}, voidInk);
+        drawPolygon(m_entityMark, {{-13, -13}, {-3, -19}, {-17, -55}, {-28, -63},
+                                   {-25, -30}}, voidInk);
+        drawPolygon(m_entityMark, {{7, -19}, {18, -15}, {31, -48}, {21, -66},
+                                   {11, -53}}, voidInk);
+        m_entityMark->drawSegment({-12, 45}, {-2, 42}, 2.0f, redInk);
+        m_entityMark->drawSegment({7, 43}, {15, 39}, 2.2f, paleGlitch);
+        m_entityMark->drawSegment({-29, 16}, {25, 11}, 2.0f, redInk);
+        m_entityMark->drawSegment({-18, -3}, {31, -7}, 2.8f, paleGlitch);
+        m_entityMark->drawSegment({-23, -35}, {15, -31}, 1.8f, redInk);
+        drawPolygon(m_entityMark, {{-47, 31}, {-39, 35}, {-34, 25}}, redInk);
+        drawPolygon(m_entityMark, {{35, 52}, {46, 57}, {40, 43}}, paleGlitch);
+        drawPolygon(m_entityMark, {{28, -57}, {39, -62}, {33, -45}}, redInk);
         m_entityMark->setOpacity(0);
-        m_entityMark->setColor({125, 15, 35});
-        m_entityMark->setPosition({win.width / 2.0f, win.height * 0.59f});
-        this->addChild(m_entityMark);
+        m_entityMark->setPosition({win.width * 0.72f, win.height * 0.58f});
+        this->addChild(m_entityMark, 5);
     }
 
     m_warningLabel = CCLabelBMFont::create("MOVE. IT IS LISTENING.", "bigFont.fnt");
@@ -110,10 +141,25 @@ bool NightmareScene::init() {
     if (!m_worldLayer) return false;
     this->addChild(m_worldLayer, 1);
 
-    m_playerMarker = CCLabelBMFont::create("O", "bigFont.fnt");
+    // A small explorer silhouette replaces the temporary circle marker.
+    m_playerMarker = CCNode::create();
     if (m_playerMarker) {
-        m_playerMarker->setScale(1.3f);
-        m_playerMarker->setColor({100, 205, 220});
+        auto* playerInk = CCDrawNode::create();
+        if (!playerInk) return false;
+        const cocos2d::ccColor4F coat{0.035f, 0.16f, 0.21f, 1.0f};
+        const cocos2d::ccColor4F trim{0.28f, 0.78f, 0.84f, 1.0f};
+        const cocos2d::ccColor4F shadow{0.012f, 0.025f, 0.04f, 1.0f};
+        drawPolygon(playerInk, {{-8, 9}, {-10, 19}, {-5, 27}, {5, 27},
+                                {10, 18}, {8, 9}}, shadow);
+        drawPolygon(playerInk, {{-7, 8}, {7, 8}, {10, -9}, {6, -15},
+                                {-7, -15}, {-10, -8}}, coat);
+        playerInk->drawSegment({-8, 5}, {-17, -8}, 3.0f, shadow);
+        playerInk->drawSegment({8, 5}, {16, -6}, 3.0f, shadow);
+        playerInk->drawSegment({-5, -13}, {-9, -26}, 3.2f, shadow);
+        playerInk->drawSegment({5, -13}, {10, -25}, 3.2f, shadow);
+        playerInk->drawSegment({-5, 19}, {5, 19}, 2.0f, trim);
+        playerInk->drawSegment({-4, -3}, {4, -3}, 1.4f, trim);
+        m_playerMarker->addChild(playerInk);
         m_worldLayer->addChild(m_playerMarker, 3);
     }
 
@@ -262,23 +308,14 @@ void NightmareScene::update(float deltaSeconds) {
     if (m_entityMark) {
         if (state.stage >= nightmare::EncounterStage::FirstContact &&
             state.stage <= nightmare::EncounterStage::Hunt) {
-            const float pulse = 0.25f + 0.25f * std::sin(m_visualClock * 5.0f);
-            m_entityMark->setOpacity(static_cast<GLubyte>(pulse * 255.0f));
-            m_entityMark->setScale(2.1f + 0.2f * std::sin(m_visualClock * 3.0f));
-            const int teleportSlot = static_cast<int>(m_visualClock / 2.7f);
-            if (teleportSlot != m_lastTeleportSlot) {
-                m_lastTeleportSlot = teleportSlot;
-                auto* director = CCDirector::sharedDirector();
-                if (!director) {
-                    m_entityMark->setOpacity(0);
-                    return;
-                }
-                const auto win = director->getWinSize();
-                const int lane = (teleportSlot * 7 + 1) % 3;
-                const float heightOffset = (teleportSlot % 2 == 0) ? 0.0f : 0.07f;
-                const float x = win.width * (0.25f + 0.25f * static_cast<float>(lane));
-                const float y = win.height * (0.54f + heightOffset);
-                m_entityMark->setPosition({x, y});
+            const float pulse = 0.20f + 0.42f * std::abs(std::sin(m_visualClock * 8.7f));
+            const float stutter = std::sin(m_visualClock * 31.0f) > 0.72f ? 0.10f : 1.0f;
+            m_entityMark->setOpacity(static_cast<GLubyte>(pulse * stutter * 255.0f));
+            const float distortion = std::sin(m_visualClock * 19.0f);
+            m_entityMark->setScaleX(1.75f + distortion * 0.28f);
+            m_entityMark->setScaleY(1.85f - distortion * 0.17f);
+            if (m_visualClock >= m_nextGlitchTeleport) {
+                placeHorrorAtUnexpectedPosition();
             }
         } else {
             m_entityMark->setOpacity(0);
@@ -347,7 +384,8 @@ void NightmareScene::resetEncounterPresentation() {
     m_stability = 3;
     m_lastResolvedAttack = 0;
     m_survivedAttacks = 0;
-    m_lastTeleportSlot = -1;
+    m_glitchRandomState = 0x91E10DA5u;
+    m_nextGlitchTeleport = 0.0f;
     m_visualClock = 0.0f;
 
     if (m_stabilityLabel) {
@@ -364,6 +402,20 @@ void NightmareScene::resetEncounterPresentation() {
         m_corruptionOverlay->setOpacity(0);
     }
     positionPlayer();
+}
+
+void NightmareScene::placeHorrorAtUnexpectedPosition() {
+    auto* director = CCDirector::sharedDirector();
+    if (!director || !m_entityMark) return;
+    auto nextUnit = [this]() {
+        m_glitchRandomState = m_glitchRandomState * 1664525u + 1013904223u;
+        return static_cast<float>((m_glitchRandomState >> 8) & 0x00FFFFFFu) / 16777215.0f;
+    };
+    const auto win = director->getWinSize();
+    const float x = win.width * (0.12f + nextUnit() * 0.76f);
+    const float y = win.height * (0.30f + nextUnit() * 0.48f);
+    m_entityMark->setPosition({x, y});
+    m_nextGlitchTeleport = m_visualClock + 0.38f + nextUnit() * 3.25f;
 }
 
 void NightmareScene::positionPlayer() {
