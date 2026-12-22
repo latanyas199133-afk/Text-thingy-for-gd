@@ -198,32 +198,29 @@ int main() {
     }
     assert(sawWarning && sawAttack && sawRecovery);
 
-    // Mystery notebook: clues are unique, deductions require comparison,
-    // and reset discards all chapter evidence (no save-file persistence).
+    // Mystery notebook: all evidence is ancient writing; comparisons
+    // require multiple readings and all chapter state remains transient.
     nightmare::MysteryNotebook notebook;
-    using nightmare::Clue;
+    using nightmare::AncientWriting;
     using nightmare::Deduction;
-    assert(notebook.discoveredCount() == 0);
-    assert(!notebook.formDeduction(Deduction::RouteMismatch));
-    assert(notebook.inspect(Clue::DisturbedCompass));
-    assert(!notebook.inspect(Clue::DisturbedCompass));
-    assert(notebook.discoveredCount() == 1);
-    assert(!notebook.formDeduction(Deduction::RouteMismatch));
-    assert(notebook.inspect(Clue::ImpossibleFootprints));
-    assert(notebook.discoveredCount() == 2);
-    assert(notebook.formDeduction(Deduction::RouteMismatch));
-    assert(notebook.hasDeduction(Deduction::RouteMismatch));
-    assert(!notebook.formDeduction(Deduction::RouteMismatch));
-    assert(!notebook.hasDeduction(Deduction::MissingInterval));
-    assert(notebook.inspect(Clue::TornLogPage));
-    assert(notebook.formDeduction(Deduction::MissingInterval));
-    assert(notebook.hasDeduction(Deduction::MissingInterval));
-    assert(!notebook.inspect(static_cast<Clue>(255)));
+    assert(notebook.readCount() == 0);
+    assert(!notebook.formDeduction(Deduction::SharedWitness));
+    assert(notebook.read(AncientWriting::FirstAccount));
+    assert(!notebook.read(AncientWriting::FirstAccount));
+    assert(notebook.readCount() == 1);
+    assert(!notebook.formDeduction(Deduction::SharedWitness));
+    assert(notebook.read(AncientWriting::SecondFragment));
+    assert(notebook.readCount() == 2);
+    assert(notebook.formDeduction(Deduction::SharedWitness));
+    assert(notebook.hasDeduction(Deduction::SharedWitness));
+    assert(!notebook.formDeduction(Deduction::SharedWitness));
+    assert(notebook.read(AncientWriting::ThirdFragment));
+    assert(notebook.readCount() == 3);
+    assert(!notebook.read(static_cast<AncientWriting>(255)));
     notebook.reset();
-    assert(notebook.discoveredCount() == 0);
-    assert(!notebook.hasClue(Clue::DisturbedCompass));
-    assert(!notebook.hasDeduction(Deduction::RouteMismatch));
-    assert(!notebook.hasDeduction(Deduction::MissingInterval));
+    assert(notebook.readCount() == 0);
+    assert(!notebook.hasRead(AncientWriting::FirstAccount));
+    assert(!notebook.hasDeduction(Deduction::SharedWitness));
 
     std::cout << "EncounterController tests passed\n";
     return 0;
