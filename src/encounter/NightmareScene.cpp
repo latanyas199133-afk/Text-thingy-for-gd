@@ -120,7 +120,7 @@ bool NightmareScene::init() {
         this->addChild(m_resultLabel);
     }
 
-    m_notebookLabel = CCLabelBMFont::create("EVIDENCE: 0/3 - NO CONCLUSION", "bigFont.fnt");
+    m_notebookLabel = CCLabelBMFont::create("ANCIENT WRITINGS READ: 0/3", "bigFont.fnt");
     if (m_notebookLabel) {
         m_notebookLabel->setScale(0.32f);
         m_notebookLabel->setColor({135, 155, 165});
@@ -136,42 +136,41 @@ bool NightmareScene::init() {
         this->addChild(m_stabilityLabel);
     }
 
-    // Investigation controls let the player actively inspect evidence.
-    // These clues are observations, not explanations of the Horrors' motive.
+    // Every clue is an ancient written account. No physical-object clues.
     auto evidenceMenu = CCMenu::create();
-    auto compassSprite = ButtonSprite::create("COMPASS");
-    auto tracksSprite = ButtonSprite::create("TRACKS");
-    auto logSprite = ButtonSprite::create("LOG PAGE");
+    auto firstSprite = ButtonSprite::create("TABLET I");
+    auto secondSprite = ButtonSprite::create("TABLET II");
+    auto thirdSprite = ButtonSprite::create("TABLET III");
     auto compareSprite = ButtonSprite::create("COMPARE");
-    if (!evidenceMenu || !compassSprite || !tracksSprite || !logSprite || !compareSprite) {
+    if (!evidenceMenu || !firstSprite || !secondSprite || !thirdSprite || !compareSprite) {
         return false;
     }
-    compassSprite->setScale(0.62f);
-    tracksSprite->setScale(0.62f);
-    logSprite->setScale(0.62f);
+    firstSprite->setScale(0.62f);
+    secondSprite->setScale(0.62f);
+    thirdSprite->setScale(0.62f);
     compareSprite->setScale(0.62f);
-    auto compassButton = CCMenuItemSpriteExtra::create(
-        compassSprite, this, menu_selector(NightmareScene::onInspectCompass)
+    auto firstButton = CCMenuItemSpriteExtra::create(
+        firstSprite, this, menu_selector(NightmareScene::onReadFirstWriting)
     );
-    auto tracksButton = CCMenuItemSpriteExtra::create(
-        tracksSprite, this, menu_selector(NightmareScene::onInspectFootprints)
+    auto secondButton = CCMenuItemSpriteExtra::create(
+        secondSprite, this, menu_selector(NightmareScene::onReadSecondWriting)
     );
-    auto logButton = CCMenuItemSpriteExtra::create(
-        logSprite, this, menu_selector(NightmareScene::onInspectLog)
+    auto thirdButton = CCMenuItemSpriteExtra::create(
+        thirdSprite, this, menu_selector(NightmareScene::onReadThirdWriting)
     );
     auto compareButton = CCMenuItemSpriteExtra::create(
-        compareSprite, this, menu_selector(NightmareScene::onCompareEvidence)
+        compareSprite, this, menu_selector(NightmareScene::onCompareWritings)
     );
-    if (!compassButton || !tracksButton || !logButton || !compareButton) {
+    if (!firstButton || !secondButton || !thirdButton || !compareButton) {
         return false;
     }
-    compassButton->setPosition({-150.0f, 0.0f});
-    tracksButton->setPosition({-50.0f, 0.0f});
-    logButton->setPosition({50.0f, 0.0f});
+    firstButton->setPosition({-150.0f, 0.0f});
+    secondButton->setPosition({-50.0f, 0.0f});
+    thirdButton->setPosition({50.0f, 0.0f});
     compareButton->setPosition({150.0f, 0.0f});
-    evidenceMenu->addChild(compassButton);
-    evidenceMenu->addChild(tracksButton);
-    evidenceMenu->addChild(logButton);
+    evidenceMenu->addChild(firstButton);
+    evidenceMenu->addChild(secondButton);
+    evidenceMenu->addChild(thirdButton);
     evidenceMenu->addChild(compareButton);
     evidenceMenu->setPosition({win.width / 2.0f, win.height * 0.34f});
     this->addChild(evidenceMenu);
@@ -378,67 +377,61 @@ void NightmareScene::onMoveRight(CCObject*) {
     positionPlayer();
 }
 
-void NightmareScene::onInspectCompass(CCObject*) {
-    const bool first = m_notebook.inspect(nightmare::Clue::DisturbedCompass);
+void NightmareScene::onReadFirstWriting(CCObject*) {
+    const bool first = m_notebook.read(nightmare::AncientWriting::FirstAccount);
     if (m_resultLabel) {
         m_resultLabel->setString(first
-            ? "OBSERVATION: THE COMPASS NEEDLE STRAYS FROM THE CHART."
-            : "YOU ALREADY EXAMINED THE COMPASS.");
+            ? "ANCIENT ACCOUNT I\\n\\nA WATCHMAN WROTE OF FIGURES BEYOND THE WALL.\\nTHE ROAD WAS EMPTY. THEN ONE STOOD AT ITS END.\\nHE LOOKED AWAY. WHEN HE LOOKED BACK, IT WAS CLOSER.\\nBY DAWN, THE VILLAGE WAS SILENT.\\nTHE LAST LINE WAS CARVED AGAIN AND AGAIN:\\nTHEY HAD ALREADY FOUND US."
+            : "YOU HAVE ALREADY READ THIS ANCIENT ACCOUNT.");
     }
     if (m_notebookLabel) {
-        const auto count = std::to_string(m_notebook.discoveredCount());
-        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - OBSERVATIONS ONLY").c_str());
+        const auto count = std::to_string(m_notebook.readCount());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3").c_str());
     }
 }
 
-void NightmareScene::onInspectFootprints(CCObject*) {
-    const bool first = m_notebook.inspect(nightmare::Clue::ImpossibleFootprints);
+void NightmareScene::onReadSecondWriting(CCObject*) {
+    const bool first = m_notebook.read(nightmare::AncientWriting::SecondFragment);
     if (m_resultLabel) {
         m_resultLabel->setString(first
-            ? "OBSERVATION: THE TRACKS END WITHOUT A BROKEN TRAIL."
-            : "YOU ALREADY EXAMINED THE TRACKS.");
+            ? "ANCIENT FRAGMENT II\\n\\nTHE SCRIBE REFUSED TO NAME WHAT HE SAW.\\nHE WROTE ONLY OF THE MOMENT IT APPEARED...\\nTHE REST OF THE STONE IS WORN AWAY."
+            : "YOU HAVE ALREADY READ THIS ANCIENT FRAGMENT.");
     }
     if (m_notebookLabel) {
-        const auto count = std::to_string(m_notebook.discoveredCount());
-        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - OBSERVATIONS ONLY").c_str());
+        const auto count = std::to_string(m_notebook.readCount());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3").c_str());
     }
 }
 
-void NightmareScene::onInspectLog(CCObject*) {
-    const bool first = m_notebook.inspect(nightmare::Clue::TornLogPage);
+void NightmareScene::onReadThirdWriting(CCObject*) {
+    const bool first = m_notebook.read(nightmare::AncientWriting::ThirdFragment);
     if (m_resultLabel) {
         m_resultLabel->setString(first
-            ? "OBSERVATION: A SECTION OF THE LOG IS MISSING."
-            : "YOU ALREADY EXAMINED THE LOG PAGE.");
+            ? "ANCIENT FRAGMENT III\\n\\n...AND THE WATCHERS DISAGREED ON HOW MANY THEY SAW.\\nTHIS SENTENCE IS BROKEN. THE MEANING IS UNCLEAR."
+            : "YOU HAVE ALREADY READ THIS ANCIENT FRAGMENT.");
     }
     if (m_notebookLabel) {
-        const auto count = std::to_string(m_notebook.discoveredCount());
-        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - OBSERVATIONS ONLY").c_str());
+        const auto count = std::to_string(m_notebook.readCount());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3").c_str());
     }
 }
 
-void NightmareScene::onCompareEvidence(CCObject*) {
-    const bool route = m_notebook.formDeduction(nightmare::Deduction::RouteMismatch);
-    const bool interval = m_notebook.formDeduction(nightmare::Deduction::MissingInterval);
+void NightmareScene::onCompareWritings(CCObject*) {
+    const bool formed = m_notebook.formDeduction(nightmare::Deduction::SharedWitness);
     if (m_resultLabel) {
-        if (route && interval) {
-            m_resultLabel->setString("THE TRAIL AND THE LOG BOTH CONTAIN GAPS. WHY?");
-        } else if (route) {
-            m_resultLabel->setString("TENTATIVE: THE TRACKS AND COMPASS DISAGREE.");
-        } else if (interval) {
-            m_resultLabel->setString("TENTATIVE: THE LOG HAS AN UNACCOUNTED-FOR INTERVAL.");
-        } else if (m_notebook.discoveredCount() < 2) {
-            m_resultLabel->setString("NOT ENOUGH EVIDENCE. EXAMINE MORE OBJECTS.");
+        if (formed) {
+            m_resultLabel->setString("TENTATIVE THEORY: BOTH WRITINGS MAY DESCRIBE THE SAME PRESENCE.\\nBUT THEY DO NOT EXPLAIN WHY IT CAME.");
+        } else if (m_notebook.readCount() < 2) {
+            m_resultLabel->setString("THE WRITINGS CANNOT BE COMPARED YET. FIND ANOTHER ANCIENT ACCOUNT.");
         } else {
-            m_resultLabel->setString("NO CLEAR CONNECTION YET. KEEP INVESTIGATING.");
+            m_resultLabel->setString("YOU HAVE ALREADY CONNECTED THESE FRAGMENTS. THE MEANING IS STILL UNCERTAIN.");
         }
     }
     if (m_notebookLabel) {
-        const char* status = m_notebook.hasDeduction(nightmare::Deduction::RouteMismatch) ||
-                             m_notebook.hasDeduction(nightmare::Deduction::MissingInterval)
-            ? "TENTATIVE THEORY - UNCONFIRMED" : "OBSERVATIONS ONLY";
-        const auto count = std::to_string(m_notebook.discoveredCount());
-        m_notebookLabel->setString((std::string("EVIDENCE: ") + count + "/3 - " + status).c_str());
+        const auto count = std::to_string(m_notebook.readCount());
+        const char* status = m_notebook.hasDeduction(nightmare::Deduction::SharedWitness)
+            ? "TENTATIVE THEORY - UNCONFIRMED" : "NO THEORY YET";
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3 - " + status).c_str());
     }
 }
 
