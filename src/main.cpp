@@ -90,8 +90,7 @@ class $modify(TextProtectorInput, CCTextInputNode) {
 
         if (!m_fields->hasDeleteBurst ||
             now - m_fields->lastDeleteAt > std::chrono::milliseconds(800)) {
-            m_fields->textBeforeDeleteBurst =
-                m_fields->lastGoodText.empty() ? std::string(current.c_str()) : m_fields->lastGoodText;
+            m_fields->textBeforeDeleteBurst = current;
         }
 
         m_fields->hasDeleteBurst = true;
@@ -127,12 +126,8 @@ class $modify(TextProtectorInput, CCTextInputNode) {
                 inserted == "." || inserted == ". " || inserted == " .";
 
             const std::string current = this->getString();
-            if (periodInsertion &&
-                (endsWithSpace(current) || endsWithSpace(m_fields->lastGoodText) ||
-                 recentSpaceDelete)) {
-                const std::string preserved = recentSpaceDelete
-                    ? m_fields->textBeforeSpaceDelete
-                    : (endsWithSpace(current) ? current : m_fields->lastGoodText);
+            if (periodInsertion && recentSpaceDelete) {
+                const std::string preserved = m_fields->textBeforeSpaceDelete;
 
                 log::info("GD Text Protector: rejected Android double-space period");
                 restoreText(preserved);
