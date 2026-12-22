@@ -27,15 +27,15 @@ The first playable chapter should be a compact investigation with one dangerous 
 ### Gameplay loop
 
 1. **Explore:** move through a story location and inspect points of interest.
-2. **Notice:** collect physical/environmental clues that do not explain themselves.
-3. **Connect:** compare clues in a notebook or evidence board; the player makes tentative deductions.
+2. **Read:** discover ancient inscriptions and writings. Every clue in the game must be a piece of ancient writing—never footprints, objects, recordings, or ordinary environmental evidence.
+3. **Connect:** compare passages from different ancient writings in a journal; the player makes tentative deductions.
 4. **React:** the first Horror appears, disappears, and disrupts the environment. Its attack is a consequence of being in its presence, not the whole objective.
 5. **Escape with a question:** finish the chapter with new evidence and a more specific mystery, not a solved origin story.
 
-### Clue design rules
+### Ancient-writing design rules
 
-- Clues must be discoverable through player actions, not delivered as long exposition dumps.
-- Each clue should support more than one plausible interpretation until corroborated.
+- The only clues are ancient writings: carved tablets, inscriptions, scrolls, or other clearly ancient written records. No physical-object clues, footprints, compass anomalies, audio recordings, or modern documents.\n- The very first writing the player finds tells a mysterious story about the things. It should feel like an old account of a terrifying encounter, not a lore encyclopedia.\n- The first account may describe what a witness saw and what happened, but must not explain why the Horrors are coming after the crew or reveal their complete origin, identities, or hierarchy.
+- Later writings should add fragments, contradictions, and context to the first story. Each passage should support more than one interpretation until corroborated.
 - Distinguish observation from interpretation in the journal.
 - A wrong theory should not silently become canon; let the player revise deductions.
 - Clues should connect across chapters. Avoid disposable collectibles that only award points.
@@ -43,7 +43,7 @@ The first playable chapter should be a compact investigation with one dangerous 
 
 ### First-chapter content boundary
 
-Use ambiguous environmental evidence and leave its cause unknown. Do not reveal the other six Horrors, rank them in dialogue, explain why Luffy is targeted, or provide a definitive answer for why the pursuit began. The first Horror's identity and motive remain obscured.
+Use only ancient written accounts and leave their meaning and cause unknown. Do not reveal the other six Horrors, rank them in dialogue, explain why Luffy is targeted, or provide a definitive answer for why the pursuit began. The first Horror's identity and motive remain obscured.
 
 ## Encounter design
 
@@ -62,9 +62,9 @@ Gameplay should vary between exploration, inspection, clue comparison, evasion, 
 
 ## Acceptance criteria for the next vertical slice
 
-- The player can explore and actively inspect at least three distinct clues.
-- The journal/evidence view distinguishes what was observed from what is only hypothesized.
-- At least one deduction requires comparing two clues; it does not reveal the ultimate reason for the pursuit.
+- The player can explore and read at least three distinct ancient writings.\n- The first ancient writing tells a mysterious story about the things, without explaining their motive or origin.
+- The journal distinguishes what the ancient text literally says from what the player only hypothesizes.
+- At least one deduction requires comparing two ancient writings; it does not reveal the ultimate reason for the pursuit.
 - The first Horror's manifestation is visibly glitch-based and contains no question-mark placeholder.
 - The chapter includes a meaningful evasion/escape sequence, not only lane switching.
 - The ending advances the mystery without revealing the seven-Horror hierarchy or final motive.
