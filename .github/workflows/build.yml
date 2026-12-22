@@ -24,6 +24,13 @@ jobs:
             -o encounter-tests
       - name: Run encounter tests
         run: ./encounter-tests
+      - name: Guard against save-data and normal-gameplay hooks
+        run: |
+          if grep -R -nE 'CCUserDefault|GameStatsManager|saveGame|writeToFile|\\$modify[[:space:]]*\\([^)]*PlayLayer' src; then
+            echo "Unexpected persistence API or PlayLayer hook detected."
+            exit 1
+          fi
+          echo "No known save-data APIs or PlayLayer hooks found."
 
   build-android64:
     runs-on: ubuntu-latest
