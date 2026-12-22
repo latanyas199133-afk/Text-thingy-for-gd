@@ -3,6 +3,7 @@
 #include <Geode/Geode.hpp>
 
 #include "EncounterController.hpp"
+#include "MysteryNotebook.hpp"
 #include "SceneLifecycle.hpp"
 
 class NightmareScene final : public cocos2d::CCLayerColor {
@@ -16,6 +17,10 @@ public:
     void onReturnToMenu(cocos2d::CCObject*);
     void onMoveLeft(cocos2d::CCObject*);
     void onMoveRight(cocos2d::CCObject*);
+    void onInspectCompass(cocos2d::CCObject*);
+    void onInspectFootprints(cocos2d::CCObject*);
+    void onInspectLog(cocos2d::CCObject*);
+    void onCompareEvidence(cocos2d::CCObject*);
 
 private:
     void refreshStageText();
@@ -24,6 +29,7 @@ private:
     int laneForAttack(std::uint32_t attackIndex) const;
 
     nightmare::EncounterController m_controller;
+    nightmare::MysteryNotebook m_notebook;
     cocos2d::CCLabelBMFont* m_stageLabel = nullptr;
     cocos2d::CCLabelBMFont* m_entityMark = nullptr;
     cocos2d::CCLabelBMFont* m_corruptionOverlay = nullptr;
@@ -31,6 +37,7 @@ private:
     cocos2d::CCLabelBMFont* m_playerMarker = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
     cocos2d::CCLabelBMFont* m_stabilityLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
     int m_playerLane = 1;
     int m_stability = 3;
     std::uint32_t m_lastResolvedAttack = 0;
