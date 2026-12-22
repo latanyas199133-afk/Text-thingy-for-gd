@@ -5,30 +5,31 @@ using namespace geode::prelude;
 
 namespace {
     bool hasWhitespace(const std::string& text) {
-        return text.find_first_of(" \\t\\n") != std::string::npos;
+        return text.find_first_of(" \t\n") != std::string::npos;
     }
 
     bool looksLikeDestructiveCollapse(
         const std::string& previous,
-        const std::string& current
+        const std::string& incoming
     ) {
-        // Only recover when a multi-word message collapses to a tiny value.
-        if (previous.size() < 6 || current.empty() || !hasWhitespace(previous)) {
+        if (previous.size() < 5 || incoming.empty() || !hasWhitespace(previous)) {
             return false;
         }
 
-        // Android keyboards can turn a double-space into a period. If that
-        // operation replaces the entire field, restore the message.
-        if (current == "." || current == ".." || current == "...") {
+        // Android's double-space shortcut can replace the whole field with
+        // punctuation. Intercept it before CCTextInputNode updates its label.
+        if (incoming == "." || incoming == ".." || incoming == "...") {
             return true;
         }
 
-        // Also catch the original failure: a long message becoming one word.
-        if (hasWhitespace(current) || previous.size() < 10) {
+        // Android autocorrect has also been observed replacing a whole
+        // multi-word message with just the corrected word.
+        if (hasWhitespace(incoming)) {
             return false;
         }
 
-        return current.size() + 4 < previous.size();
+        // Reject only a dramatic collapse, not ordinary edits.
+        return incoming.size() <= 24 && incoming.size() * 2 < previous.size();
     }
 }
 
@@ -38,6 +39,27 @@ class $modify(TextProtectorInput, CCTextInputNode) {
         bool restoring = false;
     };
 
+    void setString(std::string incoming) {
+        if (!m_fields->restoring &&
+            looksLikeDestructiveCollapse(m_fields->lastGoodText, incoming)) {
+            log::warn(
+                "GD Text Protector: blocked destructive Android keyboard replacement"
+            );
+
+            auto recovery = m_fields->lastGoodText;
+            m_fields->restoring = true;
+            CCTextInputNode::setString(recovery);
+            m_fields->restoring = false;
+            return;
+        }
+
+        CCTextInputNode::setString(incoming);
+
+        if (!m_fields->restoring && !incoming.empty()) {
+            m_fields->lastGoodText = incoming;
+        }
+    }
+
     void textChanged() {
         CCTextInputNode::textChanged();
 
@@ -46,21 +68,8 @@ class $modify(TextProtectorInput, CCTextInputNode) {
         }
 
         const std::string current = this->getString();
-
-        if (looksLikeDestructiveCollapse(m_fields->lastGoodText, current)) {
-            log::warn(
-                "GD Text Protector: recovered text after a destructive replacement"
-            );
-
-            m_fields->restoring = true;
-            this->setString(m_fields->lastGoodText);
-            m_fields->restoring = false;
-            return;
-        }
-
-        // Keep the latest non-empty text as a recovery point. An empty
-        // intermediate state can occur during keyboard replacement.
-        if (!current.empty()) {
+        if (!current.empty() &&
+            !looksLikeDestructiveCollapse(m_fields->lastGoodText, current)) {
             m_fields->lastGoodText = current;
         }
     }
