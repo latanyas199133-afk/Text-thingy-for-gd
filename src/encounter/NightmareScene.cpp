@@ -562,6 +562,7 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
     const float playerDy = m_playerWorldPosition.y - m_previousPlayerPosition.y;
     const float playerSpeed = std::sqrt(playerDx * playerDx + playerDy * playerDy) /
                               std::max(deltaSeconds, 0.001f);
+    const std::uint32_t previousBehaviorState = m_entityBehaviorState;
     m_previousPlayerPosition = m_playerWorldPosition;
 
     // States: 0 = distant observation, 1 = stalking, 2 = brief lunge,
@@ -592,7 +593,7 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
         // A short, unnerving approach, then it abandons the attack.
         m_entityWorldPosition.x += dx / std::max(distance, 1.0f) * 115.0f * deltaSeconds;
         m_entityWorldPosition.y += dy / std::max(distance, 1.0f) * 115.0f * deltaSeconds;
-        if (m_entityLungeTimer <= 0.0f) m_entityLungeTimer = 0.65f;
+        if (previousBehaviorState != 2u) m_entityLungeTimer = 0.65f;
         if (m_entityDecisionTimer <= 0.0f || m_entityLungeTimer < 0.12f) {
             m_entityBehaviorState = 3;
             m_entityOpacity = 0.0f;
