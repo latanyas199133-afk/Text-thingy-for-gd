@@ -17,9 +17,9 @@ public:
     void onReturnToMenu(cocos2d::CCObject*);
     void onMoveLeft(cocos2d::CCObject*);
     void onMoveRight(cocos2d::CCObject*);
-    void onReadFirstWriting(cocos2d::CCObject*);
-    void onReadSecondWriting(cocos2d::CCObject*);
-    void onReadThirdWriting(cocos2d::CCObject*);
+    void onPreviousWriting(cocos2d::CCObject*);
+    void onReadWriting(cocos2d::CCObject*);
+    void onNextWriting(cocos2d::CCObject*);
     void onConnectStory(cocos2d::CCObject*);
 
 private:
