@@ -5,11 +5,12 @@ An opt-in Geometry Dash horror mod inspired by the user's **Seven Horrors** stor
 ## Current prototype
 
 - Adds a dedicated **NIGHTMARE ENGINE** button to the main menu.
-- Opens a separate, self-contained horror scene; it does not launch or edit a user level.
+- Opens a separate, self-contained horror arena; it does not launch or edit a user level.
 - Runs a deterministic encounter timeline with six escalating stages.
-- Shows an initial silhouette/glitch-style visual and stage changes.
+- Provides a three-lane dodge encounter: use **LEFT** and **RIGHT** to escape the lane named by the Horror's warning.
+- Includes three points of signal stability; being struck costs one point.
+- Shows a pulsing, incomplete silhouette. The Horror never speaks.
 - Returns to the normal menu through the in-scene RETURN button.
-- Contains no creature dialogue; the Horror is intended to remain nonverbal.
 
 ## Data-safety design
 
@@ -32,7 +33,7 @@ GitHub Actions runs host-side encounter tests and builds the Android64 `.geode` 
 
 ## Current limitations
 
-This is an early prototype, not a finished boss fight. The current arena is a standalone scene with stage progression and a minimal visual treatment. Actual attack collision, detailed boss animation, audio assets, and device gameplay verification remain to be implemented and tested.
+This is an early prototype, not a finished boss fight. The arena currently uses an abstract three-lane dodge mechanic rather than Geometry Dash's actual player physics. The Horror is represented by a minimal silhouette mark. Original glitch audio, detailed boss animation, richer arena destruction, settings, and physical-device gameplay verification remain to be implemented and tested.
 
 ## Testing
 
