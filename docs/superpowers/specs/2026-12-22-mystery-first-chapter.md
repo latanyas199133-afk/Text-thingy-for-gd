@@ -28,6 +28,16 @@ Survival creates pressure; investigation moves the story forward. A chapter shou
 - Track discovery for all 63 writings individually. The collection/journal should show which writings have been found and preserve their order/relationships without revealing undiscovered text.
 - The current Cocos2d/Geode prototype is a 2D scene and is not yet a 3D game. Do not describe it as 3D or claim that true 3D exploration is implemented. Before implementing the 3D world, choose and validate a rendering/world architecture compatible with the target Android64 Geode environment; if true 3D cannot be supported safely in the current architecture, explain the limitation rather than faking it with a perspective label.
 
+## The weapon mystery — delayed reveal
+
+- The larger account includes a weapon that is capable of defeating the Horrors. Its existence is a major revelation, not an early-game tool or an immediate solution.
+- **Writings 1–12 must not mention the weapon at all**—not by name, description, metaphor, symbol, or indirect hint that clearly points to it.
+- **Writing 13 is the earliest permitted mention.** It may introduce only an incomplete, mysterious reference that suggests something can oppose or defeat the things; it must not provide a complete blueprint, location, origin, or instructions.
+- Writings 14–63 may gradually add distinct information about the weapon, but the reveal must be paced across separate discoveries. Do not dump its identity, capabilities, history, and whereabouts into one passage.
+- The weapon is part of the ancient written account and must be learned about only through the 63 ancient writings. It is not a separate clue category or a modern collectible.
+- Learning that such a weapon exists does **not** explain why the Horrors pursue the crew, reveal their origin, or make the Horrors suddenly easy to defeat.
+- Do not decide the weapon's final name, appearance, construction, location, or exact mechanics until those story details are deliberately designed. Preserve the mystery rather than filling gaps with arbitrary lore.
+
 ## Chapter 1: The unanswered trace
 
 The first playable chapter should be a compact investigation with one dangerous encounter, not a boss gauntlet.
