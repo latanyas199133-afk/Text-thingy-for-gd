@@ -32,6 +32,8 @@ private:
     void positionPlayer();
     int laneForAttack(std::uint32_t attackIndex) const;
     void placeHorrorAtUnexpectedPosition();
+    void updateEntityAI(float deltaSeconds, nightmare::EncounterStage stage);
+    void buildWorldBackdrop();
 
     nightmare::EncounterController m_controller;
     nightmare::MysteryNotebook m_notebook;
@@ -60,6 +62,12 @@ private:
     std::uint32_t m_glitchRandomState = 0x91E10DA5u;
     float m_nextGlitchTeleport = 0.0f;
     float m_visualClock = 0.0f;
+    float m_entityDecisionTimer = 1.0f;
+    float m_entityLungeTimer = 0.0f;
+    float m_entityOpacity = 0.0f;
+    cocos2d::CCPoint m_entityWorldPosition{1650.0f, 1080.0f};
+    cocos2d::CCPoint m_previousPlayerPosition{1100.0f, 900.0f};
+    std::uint32_t m_entityBehaviorState = 0;
     nightmare::SceneLifecycle m_lifecycle;
 
     void resetEncounterPresentation();
