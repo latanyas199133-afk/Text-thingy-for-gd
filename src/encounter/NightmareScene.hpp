@@ -30,14 +30,15 @@ private:
     void refreshAttackPresentation();
     void positionPlayer();
     int laneForAttack(std::uint32_t attackIndex) const;
+    void placeHorrorAtUnexpectedPosition();
 
     nightmare::EncounterController m_controller;
     nightmare::MysteryNotebook m_notebook;
     cocos2d::CCLabelBMFont* m_stageLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_entityMark = nullptr;
+    cocos2d::CCDrawNode* m_entityMark = nullptr;
     cocos2d::CCLabelBMFont* m_corruptionOverlay = nullptr;
     cocos2d::CCLabelBMFont* m_warningLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_playerMarker = nullptr;
+    cocos2d::CCNode* m_playerMarker = nullptr;
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
     cocos2d::CCLabelBMFont* m_stabilityLabel = nullptr;
     cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
@@ -55,7 +56,8 @@ private:
     int m_stability = 3;
     std::uint32_t m_lastResolvedAttack = 0;
     std::uint32_t m_survivedAttacks = 0;
-    int m_lastTeleportSlot = -1;
+    std::uint32_t m_glitchRandomState = 0x91E10DA5u;
+    float m_nextGlitchTeleport = 0.0f;
     float m_visualClock = 0.0f;
     nightmare::SceneLifecycle m_lifecycle;
 
