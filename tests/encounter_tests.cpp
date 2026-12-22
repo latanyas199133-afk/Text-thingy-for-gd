@@ -59,6 +59,28 @@ int main() {
     assert(!reset.finished);
     assert(clamped.consumeEvents().empty());
 
+    // Starting a new run after progress must clear all prior controller state.
+    EncounterController restarted;
+    restarted.start(123u);
+    for (int i = 0; i < 250; ++i) restarted.update(0.1f);
+    assert(restarted.snapshot().elapsedSeconds > 0.0f);
+    restarted.start(123u);
+    assert(restarted.snapshot().stage == EncounterStage::Signal);
+    assert(restarted.snapshot().elapsedSeconds == 0.0f);
+    assert(restarted.snapshot().stageElapsedSeconds == 0.0f);
+    assert(restarted.snapshot().attackIndex == 0);
+    assert(!restarted.snapshot().telegraphActive);
+    assert(!restarted.snapshot().attackActive);
+    assert(restarted.consumeEvents().empty());
+
+    // Event consumption is destructive and cannot replay stale events.
+    EncounterController eventQueue;
+    eventQueue.start(1u);
+    for (int i = 0; i < 100; ++i) eventQueue.update(0.1f);
+    const auto drainedEvents = eventQueue.consumeEvents();
+    assert(!drainedEvents.empty());
+    assert(eventQueue.consumeEvents().empty());
+
     // Reset works from every reachable stage, not just the opening state.
     const EncounterStage stages[] = {
         EncounterStage::Signal,
