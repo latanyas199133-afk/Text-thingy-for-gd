@@ -421,7 +421,7 @@ void NightmareScene::onConnectStory(CCObject*) {
     if (m_resultLabel) {
         if (formed) {
             m_resultLabel->setString("THE FRAGMENTS FORM ONE ACCOUNT...\nBUT THE STORY IS STILL INCOMPLETE. WHO WERE THEY, AND WHY DID THEY COME?");
-        } else if (m_notebook.readCount() < 3) {
+        } else if (m_notebook.readCount() < 63) {
             m_resultLabel->setString("THE ACCOUNT IS INCOMPLETE. FIND THE OTHER ANCIENT WRITINGS BEFORE CONNECTING THE STORY.");
         } else {
             m_resultLabel->setString("YOU HAVE ALREADY CONNECTED THESE FRAGMENTS. THE ACCOUNT STILL LEAVES QUESTIONS.");
@@ -431,7 +431,7 @@ void NightmareScene::onConnectStory(CCObject*) {
         const auto count = std::to_string(m_notebook.readCount());
         const char* status = m_notebook.hasDeduction(nightmare::Deduction::ReconstructedAccount)
             ? "FRAGMENTS CONNECTED - STORY UNSOLVED" : "ACCOUNT INCOMPLETE";
-        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3 - " + status).c_str());
+        m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/63 - " + status).c_str());
     }
 }
 
