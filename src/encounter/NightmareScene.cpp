@@ -381,7 +381,7 @@ void NightmareScene::onReadFirstWriting(CCObject*) {
     const bool first = m_notebook.read(nightmare::AncientWriting::FirstAccount);
     if (m_resultLabel) {
         m_resultLabel->setString(first
-            ? "ANCIENT ACCOUNT I\\n\\nA WATCHMAN WROTE OF FIGURES BEYOND THE WALL.\\nTHE ROAD WAS EMPTY. THEN ONE STOOD AT ITS END.\\nHE LOOKED AWAY. WHEN HE LOOKED BACK, IT WAS CLOSER.\\nBY DAWN, THE VILLAGE WAS SILENT.\\nTHE LAST LINE WAS CARVED AGAIN AND AGAIN:\\nTHEY HAD ALREADY FOUND US."
+            ? "ANCIENT ACCOUNT I\n\nA WATCHMAN WROTE OF FIGURES BEYOND THE WALL.\nTHE ROAD WAS EMPTY. THEN ONE STOOD AT ITS END.\nHE LOOKED AWAY. WHEN HE LOOKED BACK, IT WAS CLOSER.\nBY DAWN, THE VILLAGE WAS SILENT.\nTHE LAST LINE WAS CARVED AGAIN AND AGAIN:\nTHEY HAD ALREADY FOUND US."
             : "YOU HAVE ALREADY READ THIS ANCIENT ACCOUNT.");
     }
     if (m_notebookLabel) {
@@ -394,7 +394,7 @@ void NightmareScene::onReadSecondWriting(CCObject*) {
     const bool first = m_notebook.read(nightmare::AncientWriting::SecondFragment);
     if (m_resultLabel) {
         m_resultLabel->setString(first
-            ? "ANCIENT FRAGMENT II\\n\\nTHE SCRIBE REFUSED TO NAME WHAT HE SAW.\\nHE WROTE ONLY OF THE MOMENT IT APPEARED...\\nTHE REST OF THE STONE IS WORN AWAY."
+            ? "ANCIENT FRAGMENT II\n\nTHE SCRIBE REFUSED TO NAME WHAT HE SAW.\nHE WROTE ONLY OF THE MOMENT IT APPEARED...\nTHE REST OF THE STONE IS WORN AWAY."
             : "YOU HAVE ALREADY READ THIS ANCIENT FRAGMENT.");
     }
     if (m_notebookLabel) {
@@ -407,7 +407,7 @@ void NightmareScene::onReadThirdWriting(CCObject*) {
     const bool first = m_notebook.read(nightmare::AncientWriting::ThirdFragment);
     if (m_resultLabel) {
         m_resultLabel->setString(first
-            ? "ANCIENT FRAGMENT III\\n\\n...AND THE WATCHERS DISAGREED ON HOW MANY THEY SAW.\\nTHIS SENTENCE IS BROKEN. THE MEANING IS UNCLEAR."
+            ? "ANCIENT FRAGMENT III\n\n...AND THE WATCHERS DISAGREED ON HOW MANY THEY SAW.\nTHIS SENTENCE IS BROKEN. THE MEANING IS UNCLEAR."
             : "YOU HAVE ALREADY READ THIS ANCIENT FRAGMENT.");
     }
     if (m_notebookLabel) {
@@ -420,7 +420,7 @@ void NightmareScene::onCompareWritings(CCObject*) {
     const bool formed = m_notebook.formDeduction(nightmare::Deduction::SharedWitness);
     if (m_resultLabel) {
         if (formed) {
-            m_resultLabel->setString("TENTATIVE THEORY: BOTH WRITINGS MAY DESCRIBE THE SAME PRESENCE.\\nBUT THEY DO NOT EXPLAIN WHY IT CAME.");
+            m_resultLabel->setString("TENTATIVE THEORY: BOTH WRITINGS MAY DESCRIBE THE SAME PRESENCE.\nBUT THEY DO NOT EXPLAIN WHY IT CAME.");
         } else if (m_notebook.readCount() < 2) {
             m_resultLabel->setString("THE WRITINGS CANNOT BE COMPARED YET. FIND ANOTHER ANCIENT ACCOUNT.");
         } else {
