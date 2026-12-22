@@ -297,7 +297,6 @@ void NightmareScene::resetEncounterPresentation() {
     m_survivedAttacks = 0;
     m_lastTeleportSlot = -1;
     m_visualClock = 0.0f;
-    m_isLeaving = false;
 
     if (m_stabilityLabel) {
         m_stabilityLabel->setString("SIGNAL STABILITY: ***");
