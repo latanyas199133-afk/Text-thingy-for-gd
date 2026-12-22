@@ -141,7 +141,7 @@ bool NightmareScene::init() {
     auto firstSprite = ButtonSprite::create("TABLET I");
     auto secondSprite = ButtonSprite::create("TABLET II");
     auto thirdSprite = ButtonSprite::create("TABLET III");
-    auto compareSprite = ButtonSprite::create("COMPARE");
+    auto compareSprite = ButtonSprite::create("CONNECT STORY");
     if (!evidenceMenu || !firstSprite || !secondSprite || !thirdSprite || !compareSprite) {
         return false;
     }
@@ -159,7 +159,7 @@ bool NightmareScene::init() {
         thirdSprite, this, menu_selector(NightmareScene::onReadThirdWriting)
     );
     auto compareButton = CCMenuItemSpriteExtra::create(
-        compareSprite, this, menu_selector(NightmareScene::onCompareWritings)
+        compareSprite, this, menu_selector(NightmareScene::onConnectStory)
     );
     if (!firstButton || !secondButton || !thirdButton || !compareButton) {
         return false;
@@ -416,21 +416,21 @@ void NightmareScene::onReadThirdWriting(CCObject*) {
     }
 }
 
-void NightmareScene::onCompareWritings(CCObject*) {
-    const bool formed = m_notebook.formDeduction(nightmare::Deduction::SharedWitness);
+void NightmareScene::onConnectStory(CCObject*) {
+    const bool formed = m_notebook.connectStory();
     if (m_resultLabel) {
         if (formed) {
-            m_resultLabel->setString("TENTATIVE THEORY: BOTH WRITINGS MAY DESCRIBE THE SAME PRESENCE.\nBUT THEY DO NOT EXPLAIN WHY IT CAME.");
-        } else if (m_notebook.readCount() < 2) {
-            m_resultLabel->setString("THE WRITINGS CANNOT BE COMPARED YET. FIND ANOTHER ANCIENT ACCOUNT.");
+            m_resultLabel->setString("THE FRAGMENTS FORM ONE ACCOUNT...\\nBUT THE STORY IS STILL INCOMPLETE. WHO WERE THEY, AND WHY DID THEY COME?");
+        } else if (m_notebook.readCount() < 3) {
+            m_resultLabel->setString("THE ACCOUNT IS INCOMPLETE. FIND THE OTHER ANCIENT WRITINGS BEFORE CONNECTING THE STORY.");
         } else {
-            m_resultLabel->setString("YOU HAVE ALREADY CONNECTED THESE FRAGMENTS. THE MEANING IS STILL UNCERTAIN.");
+            m_resultLabel->setString("YOU HAVE ALREADY CONNECTED THESE FRAGMENTS. THE ACCOUNT STILL LEAVES QUESTIONS.");
         }
     }
     if (m_notebookLabel) {
         const auto count = std::to_string(m_notebook.readCount());
-        const char* status = m_notebook.hasDeduction(nightmare::Deduction::SharedWitness)
-            ? "TENTATIVE THEORY - UNCONFIRMED" : "NO THEORY YET";
+        const char* status = m_notebook.hasDeduction(nightmare::Deduction::ReconstructedAccount)
+            ? "FRAGMENTS CONNECTED - STORY UNSOLVED" : "ACCOUNT INCOMPLETE";
         m_notebookLabel->setString((std::string("ANCIENT WRITINGS READ: ") + count + "/3 - " + status).c_str());
     }
 }
