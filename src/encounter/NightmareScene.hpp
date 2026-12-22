@@ -4,7 +4,7 @@
 
 #include "EncounterController.hpp"
 #include "MysteryNotebook.hpp"
-#include "SceneLifecycle.hpp"
+#include "SceneLifecycle.hpp"\n\n#include <vector>
 
 class NightmareScene final : public cocos2d::CCLayerColor {
 public:
@@ -15,16 +15,16 @@ public:
     void onExit() override;
 
     void onReturnToMenu(cocos2d::CCObject*);
-    void onMoveLeft(cocos2d::CCObject*);
-    void onMoveRight(cocos2d::CCObject*);
-    void onPreviousWriting(cocos2d::CCObject*);
     void onReadWriting(cocos2d::CCObject*);
-    void onNextWriting(cocos2d::CCObject*);
+    bool ccTouchBegan(cocos2d::CCTouch*, cocos2d::CCEvent*) override;
+    void ccTouchMoved(cocos2d::CCTouch*, cocos2d::CCEvent*) override;
+    void ccTouchEnded(cocos2d::CCTouch*, cocos2d::CCEvent*) override;
+    void ccTouchCancelled(cocos2d::CCTouch*, cocos2d::CCEvent*) override;
     void onConnectStory(cocos2d::CCObject*);
 
 private:
     void refreshStageText();
-    void refreshWritingSelection();
+    void refreshNearbyWriting();
     void refreshAttackPresentation();
     void positionPlayer();
     int laneForAttack(std::uint32_t attackIndex) const;
@@ -39,8 +39,16 @@ private:
     cocos2d::CCLabelBMFont* m_resultLabel = nullptr;
     cocos2d::CCLabelBMFont* m_stabilityLabel = nullptr;
     cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_writingSelectionLabel = nullptr;
-    int m_selectedWriting = 0;
+    cocos2d::CCNode* m_worldLayer = nullptr;
+    cocos2d::CCMenuItemSpriteExtra* m_readButton = nullptr;
+    cocos2d::CCLabelBMFont* m_joystickBase = nullptr;
+    cocos2d::CCLabelBMFont* m_joystickKnob = nullptr;
+    std::vector<cocos2d::CCPoint> m_writingPositions;
+    std::vector<cocos2d::CCLabelBMFont*> m_writingMarkers;
+    cocos2d::CCPoint m_playerWorldPosition{1100.0f, 900.0f};
+    cocos2d::CCPoint m_joystickVector{0.0f, 0.0f};
+    cocos2d::CCTouch* m_joystickTouch = nullptr;
+    int m_nearbyWriting = -1;
     int m_playerLane = 1;
     int m_stability = 3;
     std::uint32_t m_lastResolvedAttack = 0;
