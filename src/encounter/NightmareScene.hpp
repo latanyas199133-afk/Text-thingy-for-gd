@@ -44,8 +44,8 @@ private:
     cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
     cocos2d::CCNode* m_worldLayer = nullptr;
     CCMenuItemSpriteExtra* m_readButton = nullptr;
-    cocos2d::CCLabelBMFont* m_joystickBase = nullptr;
-    cocos2d::CCLabelBMFont* m_joystickKnob = nullptr;
+    cocos2d::CCDrawNode* m_joystickBase = nullptr;
+    cocos2d::CCDrawNode* m_joystickKnob = nullptr;
     std::vector<cocos2d::CCPoint> m_writingPositions;
     std::vector<cocos2d::CCLabelBMFont*> m_writingMarkers;
     cocos2d::CCPoint m_playerWorldPosition{1100.0f, 900.0f};
