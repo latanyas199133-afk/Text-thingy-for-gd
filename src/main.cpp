@@ -5,11 +5,11 @@ using namespace geode::prelude;
 
 namespace {
     bool hasWhitespace(const std::string& text) {
-        return text.find_first_of(" \\t\\n") != std::string::npos;
+        return text.find_first_of(" \t\n") != std::string::npos;
     }
 
     bool endsWithSpace(const std::string& text) {
-        return !text.empty() && (text.back() == ' ' || text.back() == '\\t');
+        return !text.empty() && (text.back() == ' ' || text.back() == '\t');
     }
 
     bool looksLikeDestructiveCollapse(
