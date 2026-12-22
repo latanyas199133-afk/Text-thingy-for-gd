@@ -308,6 +308,15 @@ bool NightmareScene::init() {
     return true;
 }
 
+void NightmareScene::registerWithTouchDispatcher() {
+    // CCLayer's default registration is a standard multi-touch delegate, which
+    // does not deliver ccTouchBegan/ccTouchMoved. The joystick needs a targeted
+    // one-finger delegate so it can capture and track one drag reliably.
+    if (auto* dispatcher = cocos2d::CCTouchDispatcher::get()) {
+        dispatcher->addTargetedDelegate(this, -128, true);
+    }
+}
+
 void NightmareScene::update(float deltaSeconds) {
     m_controller.update(deltaSeconds);
     if (std::isfinite(deltaSeconds) && deltaSeconds > 0.0f) {
