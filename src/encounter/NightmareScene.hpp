@@ -20,7 +20,7 @@ public:
     void onReadFirstWriting(cocos2d::CCObject*);
     void onReadSecondWriting(cocos2d::CCObject*);
     void onReadThirdWriting(cocos2d::CCObject*);
-    void onCompareWritings(cocos2d::CCObject*);
+    void onConnectStory(cocos2d::CCObject*);
 
 private:
     void refreshStageText();
