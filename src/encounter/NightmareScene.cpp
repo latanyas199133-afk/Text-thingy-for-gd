@@ -183,6 +183,16 @@ void NightmareScene::update(float deltaSeconds) {
             const float pulse = 0.25f + 0.25f * std::sin(m_visualClock * 5.0f);
             m_entityMark->setOpacity(static_cast<GLubyte>(pulse * 255.0f));
             m_entityMark->setScale(2.1f + 0.2f * std::sin(m_visualClock * 3.0f));
+            const int teleportSlot = static_cast<int>(m_visualClock / 2.7f);
+            if (teleportSlot != m_lastTeleportSlot) {
+                m_lastTeleportSlot = teleportSlot;
+                const auto win = CCDirector::sharedDirector()->getWinSize();
+                const int lane = (teleportSlot * 7 + 1) % 3;
+                const float heightOffset = (teleportSlot % 2 == 0) ? 0.0f : 0.07f;
+                const float x = win.width * (0.25f + 0.25f * static_cast<float>(lane));
+                const float y = win.height * (0.54f + heightOffset);
+                m_entityMark->setPosition({x, y});
+            }
         } else {
             m_entityMark->setOpacity(0);
         }
