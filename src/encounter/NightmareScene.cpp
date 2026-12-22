@@ -6,6 +6,8 @@
 
 using namespace geode::prelude;
 
+bool NightmareScene::s_isOpen = false;
+
 namespace {
 const char* stageName(nightmare::EncounterStage stage) {
     using nightmare::EncounterStage;
@@ -31,6 +33,12 @@ const char* laneName(int lane) {
 }
 
 cocos2d::CCScene* NightmareScene::createScene() {
+    // The menu callback can fire more than once during a transition.
+    // Never stack multiple copies of the custom arena.
+    if (s_isOpen) {
+        return nullptr;
+    }
+
     auto scene = CCScene::create();
     auto layer = new NightmareScene();
 
@@ -39,6 +47,7 @@ cocos2d::CCScene* NightmareScene::createScene() {
         return nullptr;
     }
 
+    s_isOpen = true;
     layer->autorelease();
     scene->addChild(layer);
     return scene;
@@ -177,7 +186,6 @@ void NightmareScene::update(float deltaSeconds) {
     }
 
     if (m_entityMark) {
-        const auto state = m_controller.snapshot();
         if (state.stage >= nightmare::EncounterStage::FirstContact &&
             state.stage <= nightmare::EncounterStage::Hunt) {
             const float pulse = 0.25f + 0.25f * std::sin(m_visualClock * 5.0f);
@@ -285,5 +293,6 @@ void NightmareScene::onExit() {
     this->unscheduleAllSelectors();
     this->stopAllActions();
     m_controller.reset();
+    s_isOpen = false;
     CCLayerColor::onExit();
 }
