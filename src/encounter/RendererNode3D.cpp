@@ -122,6 +122,16 @@ void RendererNode::onEnter() {
     // GL resources are created lazily from draw(), when a context is current.
 }
 
+void RendererNode::visit() {
+    // This node owns a complete GLES camera and has no Cocos-rendered
+    // children. Calling CCNode::visit() would push/pop Cocos' kmMat4 stack
+    // around a draw pass that never uses that transform. Bypassing that
+    // unnecessary stack path isolates it from scene-draw hooks while
+    // preserving normal visibility and parent z-order.
+    if (!isVisible()) return;
+    draw();
+}
+
 void RendererNode::onExit() {
     releaseProgram();
     if (m_vertexBuffer) glDeleteBuffers(1, &m_vertexBuffer);
