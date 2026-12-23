@@ -68,7 +68,7 @@ void HorrorAI::beginVanish() {
 
 HorrorAISnapshot HorrorAI::update(float deltaSeconds, HorrorPoint playerPosition,
                                   HorrorPoint playerVelocity, HorrorPoint playerFacing,
-                                  bool encounterActive, HorrorPoint worldMinimum,
+                                  bool encounterActive, bool playerHasLineOfSight, HorrorPoint worldMinimum,
                                   HorrorPoint worldMaximum) {
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) return m_state;
     const float dt = std::min(deltaSeconds, 0.05f);
@@ -122,8 +122,9 @@ HorrorAISnapshot HorrorAI::update(float deltaSeconds, HorrorPoint playerPosition
             toHorror = {m_state.position.x - playerPosition.x,
                         m_state.position.y - playerPosition.y};
             distance = length(toHorror);
-            if (distance < 390.0f ||
-                (distance < 650.0f && playerLookingAtHorror > 0.78f)) {
+            if (playerHasLineOfSight &&
+                (distance < 390.0f ||
+                 (distance < 650.0f && playerLookingAtHorror > 0.78f))) {
                 m_state.behavior = HorrorBehavior::Feinting;
                 m_behaviorTimer = 0.38f + randomUnit() * 0.24f;
             }
@@ -132,7 +133,8 @@ HorrorAISnapshot HorrorAI::update(float deltaSeconds, HorrorPoint playerPosition
         case HorrorBehavior::Feinting:
             m_state.opacity = std::min(1.0f, m_state.opacity + dt * 1.8f);
             moveTowards(m_state.position, playerPosition, 138.0f, dt);
-            if (m_behaviorTimer <= 0.0f || playerLookingAtHorror > 0.88f) {
+            if (m_behaviorTimer <= 0.0f ||
+                (playerHasLineOfSight && playerLookingAtHorror > 0.88f)) {
                 beginVanish();
             }
             break;
