@@ -619,7 +619,7 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
                 }
             }
         }
-        m_renderer3D->setHorrorPose(m_horrorNavPosition, state.opacity);
+        m_renderer3D->setHorrorPose(m_horrorNavPosition, state.opacity, m_visualClock);
         if (m_entityMark) m_entityMark->setVisible(false);
     } else if (m_entityMark) {
         m_entityMark->setVisible(true);
