@@ -336,10 +336,28 @@ void NightmareScene::update(float deltaSeconds) {
     if (m_joystickTouch) {
         const float moveSpeed = 255.0f;
         const float dt = std::min(std::max(deltaSeconds, 0.0f), 0.05f);
-        m_playerWorldPosition.x += m_joystickVector.x * moveSpeed * dt;
-        m_playerWorldPosition.y += m_joystickVector.y * moveSpeed * dt;
-        m_playerWorldPosition.x = std::max(80.0f, std::min(2120.0f, m_playerWorldPosition.x));
-        m_playerWorldPosition.y = std::max(80.0f, std::min(1420.0f, m_playerWorldPosition.y));
+        const float currentX=m_playerWorldPosition.x;
+        const float currentY=m_playerWorldPosition.y;
+        const float nextX=std::max(80.0f,std::min(2120.0f,
+            currentX+m_joystickVector.x*moveSpeed*dt));
+        const float nextY=std::max(80.0f,std::min(1420.0f,
+            currentY+m_joystickVector.y*moveSpeed*dt));
+        const auto blockedAt=[this](float screenX,float screenY) {
+            const float worldX=(screenX-1100.0f)/70.0f;
+            const float worldZ=(900.0f-screenY)/70.0f;
+            const int cellX=static_cast<int>(std::floor(worldX+20.0f));
+            const int cellZ=static_cast<int>(std::floor(worldZ+24.0f));
+            return m_horrorNavigation.isBlocked(cellX,cellZ);
+        };
+        if (!blockedAt(nextX,nextY)) {
+            m_playerWorldPosition.x=nextX;
+            m_playerWorldPosition.y=nextY;
+        } else {
+            // Axis-separated fallback lets the player slide along trunks and
+            // ruins instead of sticking on a diagonal collision.
+            if (!blockedAt(nextX,currentY)) m_playerWorldPosition.x=nextX;
+            if (!blockedAt(currentX,nextY)) m_playerWorldPosition.y=nextY;
+        }
         m_playerLane = m_playerWorldPosition.x < 800.0f ? 0 : (m_playerWorldPosition.x > 1400.0f ? 2 : 1);
         positionPlayer();
         const float magnitude = std::sqrt(m_joystickVector.x * m_joystickVector.x +
