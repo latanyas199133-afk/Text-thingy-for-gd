@@ -358,8 +358,11 @@ void RendererNode::draw() {
             static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].color);
         glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(m_horrorMesh.indices.size()),
                        GL_UNSIGNED_SHORT,m_horrorMesh.indices.data());
-        glDepthMask(GL_TRUE);
-        glDisable(GL_BLEND);
+        glDepthMask(oldDepthMask);
+        if (blendEnabled) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+        glBlendFuncSeparate(static_cast<GLenum>(oldBlendSrcRGB),
+            static_cast<GLenum>(oldBlendDstRGB),static_cast<GLenum>(oldBlendSrcAlpha),
+            static_cast<GLenum>(oldBlendDstAlpha));
         glUniform1f(m_opacityLocation,1.0f);
     }
     if (m_playerMesh.valid()) {
