@@ -20,7 +20,7 @@ jobs:
       - name: Compile encounter tests
         run: |
           g++ -std=c++23 -Wall -Wextra -Werror -pedantic \
-            -Isrc tests/encounter_tests.cpp src/encounter/EncounterController.cpp src/encounter/HorrorAI.cpp src/encounter/World3D.cpp src/encounter/WorldGeometry3D.cpp \
+            -Isrc tests/encounter_tests.cpp src/encounter/EncounterController.cpp src/encounter/HorrorAI.cpp src/encounter/World3D.cpp src/encounter/WorldGeometry3D.cpp src/encounter/Navigation3D.cpp \
             -o encounter-tests
       - name: Run encounter tests
         run: ./encounter-tests
