@@ -150,13 +150,11 @@ bool NightmareScene::init() {
     if (!m_worldLayer) return false;
     this->addChild(m_worldLayer, 1);
     buildWorldBackdrop();
-    // Keep the custom GLES renderer directly under the scene root. The
-    // first-person camera already uses world-space player coordinates, so it
-    // does not need the moving 2D camera transform. This also avoids nesting
-    // the raw-GLES draw pass inside the translated world-layer visit, reducing
-    // matrix-stack and render-hook interactions with other Geode mods.
+    // The renderer has its own camera and bypasses Cocos' matrix-stack visit
+    // path, so it can remain between the backdrop and world markers without
+    // inheriting the 2D camera translation.
     m_renderer3D = nightmare::world3d::RendererNode::create();
-    if (m_renderer3D) this->addChild(m_renderer3D, 2);
+    if (m_renderer3D) m_worldLayer->addChild(m_renderer3D, 1);
     buildNavigation();
     if (m_entityMark) m_worldLayer->addChild(m_entityMark, 5);
 
