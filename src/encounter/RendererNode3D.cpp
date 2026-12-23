@@ -285,15 +285,57 @@ void RendererNode::releaseProgram() {
 void RendererNode::draw() {
     if (m_meshes.empty() || !ensureProgram()) return;
 
-    // Keep the custom GLES pass deliberately small. Older Android GLES drivers
-    // can be fragile when querying/restoring every vertex-attrib pointer from
-    // Cocos' shared context. We use only attributes 0/1, then reset the small
-    // set of states we changed and invalidate Cocos' GL cache.
     GLint depthBits = 0;
     GLint viewport[4]{};
     glGetIntegerv(GL_DEPTH_BITS, &depthBits);
     glGetIntegerv(GL_VIEWPORT, viewport);
     if (depthBits <= 0 || viewport[2] <= 0 || viewport[3] <= 0) return;
+
+    // Snapshot every GLES state this pass changes. Geometry Dash, QOLMod and
+    // other mods share one GLES context; leaving even a seemingly harmless
+    // state behind can corrupt a later renderer's assumptions.
+    GLint oldProgram = 0, oldArrayBuffer = 0, oldElementBuffer = 0;
+    GLint oldDepthFunc = GL_LESS, oldBlendSrcRGB = GL_ONE, oldBlendDstRGB = GL_ZERO;
+    GLint oldBlendSrcAlpha = GL_ONE, oldBlendDstAlpha = GL_ZERO;
+    GLboolean oldDepthMask = GL_TRUE;
+    GLboolean hadDepth = glIsEnabled(GL_DEPTH_TEST);
+    GLboolean hadBlend = glIsEnabled(GL_BLEND);
+    GLboolean hadCull = glIsEnabled(GL_CULL_FACE);
+    GLfloat oldClearDepth = 1.0f;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &oldArrayBuffer);
+    glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &oldElementBuffer);
+    glGetIntegerv(GL_DEPTH_FUNC, &oldDepthFunc);
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &oldDepthMask);
+    glGetFloatv(GL_DEPTH_CLEAR_VALUE, &oldClearDepth);
+    glGetIntegerv(GL_BLEND_SRC_RGB, &oldBlendSrcRGB);
+    glGetIntegerv(GL_BLEND_DST_RGB, &oldBlendDstRGB);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA, &oldBlendSrcAlpha);
+    glGetIntegerv(GL_BLEND_DST_ALPHA, &oldBlendDstAlpha);
+
+    struct AttribState {
+        GLint enabled = GL_FALSE;
+        GLint size = 4;
+        GLint type = GL_FLOAT;
+        GLint normalized = GL_FALSE;
+        GLint stride = 0;
+        GLint buffer = 0;
+        void* pointer = nullptr;
+    };
+    AttribState oldAttribs[2]{};
+    const GLuint attribs[2] = {
+        static_cast<GLuint>(m_positionLocation),
+        static_cast<GLuint>(m_colorLocation)
+    };
+    for (int i = 0; i < 2; ++i) {
+        glGetVertexAttribiv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_ENABLED, &oldAttribs[i].enabled);
+        glGetVertexAttribiv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_SIZE, &oldAttribs[i].size);
+        glGetVertexAttribiv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_TYPE, &oldAttribs[i].type);
+        glGetVertexAttribiv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_NORMALIZED, &oldAttribs[i].normalized);
+        glGetVertexAttribiv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_STRIDE, &oldAttribs[i].stride);
+        glGetVertexAttribiv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &oldAttribs[i].buffer);
+        glGetVertexAttribPointerv(attribs[i], GL_VERTEX_ATTRIB_ARRAY_POINTER, &oldAttribs[i].pointer);
+    }
 
     if (!m_vertexBuffer) glGenBuffers(1, &m_vertexBuffer);
     if (!m_indexBuffer) glGenBuffers(1, &m_indexBuffer);
@@ -315,27 +357,17 @@ void RendererNode::draw() {
     const float width = static_cast<float>(viewport[2]);
     const float height = static_cast<float>(viewport[3]);
     const Mat4 projection = perspective(65.0f * kPi / 180.0f, width / height, 0.1f, 120.0f);
-    // First-person camera: place the viewpoint at eye height and look along
-    // the player's facing vector. No third-person chase offset is used.
-    const Vec3 eye{
-        m_playerPosition.x,
-        m_playerPosition.y + 1.65f,
-        m_playerPosition.z
-    };
-    const Vec3 target{
-        eye.x + m_playerForward.x * 3.0f,
-        eye.y - 0.08f,
-        eye.z + m_playerForward.z * 3.0f
-    };
-    const Mat4 view = lookAt(eye, target);
-    const Mat4 viewProjection = multiply(projection, view);
+    const Vec3 eye{m_playerPosition.x, m_playerPosition.y + 1.65f, m_playerPosition.z};
+    const Vec3 target{eye.x + m_playerForward.x * 3.0f, eye.y - 0.08f,
+                      eye.z + m_playerForward.z * 3.0f};
+    const Mat4 viewProjection = multiply(projection, lookAt(eye, target));
 
     glUseProgram(m_program);
     glUniform1f(m_timeLocation, m_horrorTime);
     glBindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexBuffer);
-    glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
-    glEnableVertexAttribArray(static_cast<GLuint>(m_colorLocation));
+    glEnableVertexAttribArray(attribs[0]);
+    glEnableVertexAttribArray(attribs[1]);
 
     const auto drawMesh = [this](const Mesh& mesh, const Mat4& mvp,
                                  float opacity, float glitch) {
@@ -359,34 +391,40 @@ void RendererNode::draw() {
                        GL_UNSIGNED_SHORT, nullptr);
     };
 
-    for (const auto& mesh : m_meshes) {
-        drawMesh(mesh, viewProjection, 1.0f, 0.0f);
-    }
+    for (const auto& mesh : m_meshes) drawMesh(mesh, viewProjection, 1.0f, 0.0f);
 
     if (m_horrorOpacity > 0.01f) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
-        drawMesh(m_horrorMesh,
-            multiply(viewProjection, translation(m_horrorPosition)),
-            m_horrorOpacity, 1.0f);
-        glDepthMask(GL_TRUE);
-        glDisable(GL_BLEND);
+        drawMesh(m_horrorMesh, multiply(viewProjection, translation(m_horrorPosition)),
+                 m_horrorOpacity, 1.0f);
     }
 
-    // The player body is intentionally not rendered: this is a first-person view.
+    // Restore vertex attribute descriptors before restoring the shared buffer
+    // bindings. This prevents later Cocos/QOLMod draws inheriting our VBO.
+    for (int i = 0; i < 2; ++i) {
+        glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(oldAttribs[i].buffer));
+        glVertexAttribPointer(attribs[i], oldAttribs[i].size,
+            static_cast<GLenum>(oldAttribs[i].type),
+            static_cast<GLboolean>(oldAttribs[i].normalized),
+            oldAttribs[i].stride, oldAttribs[i].pointer);
+        if (oldAttribs[i].enabled) glEnableVertexAttribArray(attribs[i]);
+        else glDisableVertexAttribArray(attribs[i]);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(oldArrayBuffer));
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLuint>(oldElementBuffer));
+    glUseProgram(static_cast<GLuint>(oldProgram));
 
-    // Return to a neutral Cocos-friendly baseline. Invalidate the engine cache
-    // because this node intentionally uses raw GLES calls.
-    glDisableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
-    glDisableVertexAttribArray(static_cast<GLuint>(m_colorLocation));
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-    glUseProgram(0);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_BLEND);
-    glDisable(GL_CULL_FACE);
-    glDepthMask(GL_TRUE);
+    glDepthFunc(static_cast<GLenum>(oldDepthFunc));
+    glDepthMask(oldDepthMask);
+    glClearDepthf(oldClearDepth);
+    glBlendFuncSeparate(static_cast<GLenum>(oldBlendSrcRGB),
+        static_cast<GLenum>(oldBlendDstRGB), static_cast<GLenum>(oldBlendSrcAlpha),
+        static_cast<GLenum>(oldBlendDstAlpha));
+    if (hadDepth) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
+    if (hadBlend) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+    if (hadCull) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
     ccGLInvalidateStateCache();
 }
 
