@@ -557,7 +557,18 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
     );
     m_entityWorldPosition = cocos2d::CCPoint(state.position.x, state.position.y);
     m_entityOpacity = state.opacity;
-    if (m_entityMark) m_entityMark->setPosition(m_entityWorldPosition);
+    if (m_renderer3D) {
+        const nightmare::world3d::Vec3 horrorPosition{
+            (state.position.x - 1100.0f) / 70.0f,
+            0.0f,
+            (900.0f - state.position.y) / 70.0f
+        };
+        m_renderer3D->setHorrorPose(horrorPosition, state.opacity);
+        if (m_entityMark) m_entityMark->setVisible(false);
+    } else if (m_entityMark) {
+        m_entityMark->setVisible(true);
+        m_entityMark->setPosition(m_entityWorldPosition);
+    }
 }
 
 void NightmareScene::positionPlayer() {
