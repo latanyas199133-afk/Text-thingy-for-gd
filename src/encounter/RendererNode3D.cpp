@@ -52,6 +52,24 @@ float dot(Vec3 a, Vec3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
 Vec3 cross(Vec3 a, Vec3 b) {
     return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
 }
+Mat4 translation(Vec3 p) {
+    Mat4 m=identity();
+    m.v[12]=p.x; m.v[13]=p.y; m.v[14]=p.z;
+    return m;
+}
+Mat4 rotationY(float angle) {
+    Mat4 m=identity();
+    const float co=std::cos(angle), si=std::sin(angle);
+    m.v[0]=co; m.v[2]=-si; m.v[8]=si; m.v[10]=co;
+    return m;
+}
+void appendMesh(Mesh& destination, const Mesh& source) {
+    if (destination.vertices.size()+source.vertices.size()>65535u) return;
+    const auto offset=static_cast<std::uint16_t>(destination.vertices.size());
+    destination.vertices.insert(destination.vertices.end(),source.vertices.begin(),source.vertices.end());
+    for (const auto index : source.indices)
+        destination.indices.push_back(static_cast<std::uint16_t>(offset+index));
+}
 Mat4 lookAt(Vec3 eye, Vec3 target) {
     const Vec3 f=normalize({target.x-eye.x,target.y-eye.y,target.z-eye.z});
     const Vec3 s=normalize(cross(f,{0.0f,1.0f,0.0f}));
@@ -129,7 +147,29 @@ bool RendererNode::buildMeshes() {
     m_meshes.push_back(GeometryBuilder::makePillar({5.5f,0.0f,-21.0f},1.8f,3.4f,stone));
     m_meshes.push_back(GeometryBuilder::makeBox({-5.5f,0.55f,-5.0f},{1.1f,0.55f,0.8f},{0.22f,0.25f,0.22f,1.0f}));
     m_meshes.push_back(GeometryBuilder::makeBox({5.8f,0.42f,-10.0f},{0.8f,0.42f,1.1f},{0.25f,0.27f,0.23f,1.0f}));
-    return !m_meshes.empty();
+    appendMesh(m_playerMesh,GeometryBuilder::makeBox({0.0f,1.02f,0.0f},
+        {0.34f,0.48f,0.23f},{0.22f,0.31f,0.39f,1.0f}));
+    appendMesh(m_playerMesh,GeometryBuilder::makeBox({0.0f,1.72f,0.02f},
+        {0.23f,0.24f,0.22f},{0.58f,0.43f,0.29f,1.0f}));
+    appendMesh(m_playerMesh,GeometryBuilder::makeBox({-0.19f,0.39f,0.0f},
+        {0.13f,0.38f,0.15f},{0.13f,0.16f,0.19f,1.0f}));
+    appendMesh(m_playerMesh,GeometryBuilder::makeBox({0.19f,0.39f,0.0f},
+        {0.13f,0.38f,0.15f},{0.13f,0.16f,0.19f,1.0f}));
+    appendMesh(m_playerMesh,GeometryBuilder::makeBox({-0.43f,1.03f,0.0f},
+        {0.11f,0.42f,0.13f},{0.49f,0.35f,0.25f,1.0f}));
+    appendMesh(m_playerMesh,GeometryBuilder::makeBox({0.43f,1.03f,0.0f},
+        {0.11f,0.42f,0.13f},{0.49f,0.35f,0.25f,1.0f}));
+    return !m_meshes.empty() && m_playerMesh.valid();
+}
+
+void RendererNode::setPlayerPose(Vec3 position, Vec3 forward) {
+    if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
+        !std::isfinite(position.z) || !std::isfinite(forward.x) ||
+        !std::isfinite(forward.z)) return;
+    m_playerPosition=position;
+    const float length=std::sqrt(forward.x*forward.x+forward.z*forward.z);
+    if (length>0.0001f)
+        m_playerForward={forward.x/length,0.0f,forward.z/length};
 }
 
 bool RendererNode::ensureProgram() {
@@ -237,11 +277,24 @@ void RendererNode::draw() {
     const float width=static_cast<float>(std::max(oldViewport[2],1));
     const float height=static_cast<float>(std::max(oldViewport[3],1));
     const Mat4 projection=perspective(65.0f*kPi/180.0f,width/height,0.1f,120.0f);
-    const Mat4 view=lookAt({0.0f,6.5f,15.5f},{0.0f,2.0f,-5.0f});
-    const Mat4 mvp=multiply(projection,view);
+    const Vec3 eye{
+        m_playerPosition.x-m_playerForward.x*7.8f,
+        m_playerPosition.y+6.2f,
+        m_playerPosition.z-m_playerForward.z*7.8f
+    };
+    const Vec3 target{
+        m_playerPosition.x+m_playerForward.x*3.0f,
+        m_playerPosition.y+1.2f,
+        m_playerPosition.z+m_playerForward.z*3.0f
+    };
+    const Mat4 view=lookAt(eye,target);
+    const Mat4 viewProjection=multiply(projection,view);
+    const float yaw=std::atan2(m_playerForward.x,m_playerForward.z);
+    const Mat4 playerModel=multiply(translation(m_playerPosition),rotationY(yaw));
+    const Mat4 playerMvp=multiply(viewProjection,playerModel);
 
     glUseProgram(m_program);
-    glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,mvp.v);
+    glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,viewProjection.v);
     glBindBuffer(GL_ARRAY_BUFFER,0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
     glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
@@ -255,6 +308,16 @@ void RendererNode::draw() {
             static_cast<GLsizei>(sizeof(Vertex)),&mesh.vertices[0].color);
         glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(mesh.indices.size()),
                        GL_UNSIGNED_SHORT,mesh.indices.data());
+    }
+
+    if (m_playerMesh.valid()) {
+        glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,playerMvp.v);
+        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&m_playerMesh.vertices[0].position);
+        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&m_playerMesh.vertices[0].color);
+        glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(m_playerMesh.indices.size()),
+                       GL_UNSIGNED_SHORT,m_playerMesh.indices.data());
     }
 
     for (GLuint i=0;i<2;++i) {
