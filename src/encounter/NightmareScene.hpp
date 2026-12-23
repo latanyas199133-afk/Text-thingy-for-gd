@@ -51,7 +51,7 @@ private:
     cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
     cocos2d::CCNode* m_worldLayer = nullptr;
     nightmare::world3d::RendererNode* m_renderer3D = nullptr;
-    nightmare::world3d::NavigationGrid m_horrorNavigation{41, 34, -20.0f, -24.0f, 1.0f};
+    nightmare::world3d::NavigationGrid m_horrorNavigation{41, 40, -20.0f, -24.0f, 1.0f};
     nightmare::world3d::Vec3 m_horrorNavPosition{7.857f, 0.0f, -2.571f};
     std::vector<nightmare::world3d::Vec3> m_horrorPath;
     std::size_t m_horrorPathIndex = 0;
