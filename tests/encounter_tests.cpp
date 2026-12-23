@@ -1,6 +1,7 @@
 #include "encounter/EncounterController.hpp"
 #include "encounter/HorrorAI.hpp"
 #include "encounter/World3D.hpp"
+#include "encounter/Navigation3D.hpp"
 #include "encounter/WorldGeometry3D.hpp"
 #include "encounter/SceneLifecycle.hpp"
 #include "encounter/MysteryNotebook.hpp"
@@ -324,6 +325,29 @@ int main() {
                    {0.0f, 0.0f}, {0.0f, 0.0f}, true);
     assert(horrorA.snapshot().position.x == stable.position.x);
     assert(horrorA.snapshot().position.y == stable.position.y);
+
+    // 3D Horror navigation routes around solid world obstacles and refuses
+    // invalid, blocked, or disconnected destinations.
+    nightmare::world3d::NavigationGrid nav(12, 10, -6.0f, -5.0f, 1.0f);
+    assert(nav.valid());
+    for (int z=1; z<9; ++z) nav.setBlocked(5,z);
+    const auto route=nav.findPath({-5.5f,0.0f,-4.5f},{5.5f,0.0f,4.5f});
+    assert(!route.empty());
+    assert(route.front().x==-5.5f && route.front().z==-4.5f);
+    assert(route.back().x==5.5f && route.back().z==4.5f);
+    for (const auto& point:route) {
+        const int cx=static_cast<int>(std::floor(point.x+6.0f));
+        const int cz=static_cast<int>(std::floor(point.z+5.0f));
+        assert(!nav.isBlocked(cx,cz));
+    }
+    nav.setBlocked(5,0);
+    nav.setBlocked(5,9);
+    assert(nav.findPath({-5.5f,0.0f,-4.5f},{5.5f,0.0f,4.5f}).empty());
+    assert(nav.findPath({-100.0f,0.0f,0.0f},{5.5f,0.0f,4.5f}).empty());
+    nav.setBlocked(0,0);
+    assert(nav.findPath({-5.5f,0.0f,-4.5f},{-5.5f,0.0f,-4.5f}).empty());
+    nightmare::world3d::NavigationGrid invalidNav(0,10,0.0f,0.0f,1.0f);
+    assert(!invalidNav.valid());
 
     std::cout << "Encounter and HorrorAI tests passed\\n";
     return 0;
