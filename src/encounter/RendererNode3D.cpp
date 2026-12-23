@@ -305,21 +305,20 @@ void RendererNode::draw() {
     const float width = static_cast<float>(viewport[2]);
     const float height = static_cast<float>(viewport[3]);
     const Mat4 projection = perspective(65.0f * kPi / 180.0f, width / height, 0.1f, 120.0f);
+    // First-person camera: place the viewpoint at eye height and look along
+    // the player's facing vector. No third-person chase offset is used.
     const Vec3 eye{
-        m_playerPosition.x - m_playerForward.x * 7.8f,
-        m_playerPosition.y + 6.2f,
-        m_playerPosition.z - m_playerForward.z * 7.8f
+        m_playerPosition.x,
+        m_playerPosition.y + 1.65f,
+        m_playerPosition.z
     };
     const Vec3 target{
-        m_playerPosition.x + m_playerForward.x * 3.0f,
-        m_playerPosition.y + 1.2f,
-        m_playerPosition.z + m_playerForward.z * 3.0f
+        eye.x + m_playerForward.x * 3.0f,
+        eye.y - 0.08f,
+        eye.z + m_playerForward.z * 3.0f
     };
     const Mat4 view = lookAt(eye, target);
     const Mat4 viewProjection = multiply(projection, view);
-    const float yaw = std::atan2(m_playerForward.x, m_playerForward.z);
-    const Mat4 playerModel = multiply(translation(m_playerPosition), rotationY(yaw));
-    const Mat4 playerMvp = multiply(viewProjection, playerModel);
 
     glUseProgram(m_program);
     glUniform1f(m_timeLocation, m_horrorTime);
@@ -365,7 +364,7 @@ void RendererNode::draw() {
         glDisable(GL_BLEND);
     }
 
-    drawMesh(m_playerMesh, playerMvp, 1.0f, 0.0f);
+    // The player body is intentionally not rendered: this is a first-person view.
 
     // Return to a neutral Cocos-friendly baseline. Invalidate the engine cache
     // because this node intentionally uses raw GLES calls.
