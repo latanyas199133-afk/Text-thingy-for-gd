@@ -196,18 +196,25 @@ void RendererNode::setPlayerPose(Vec3 position, Vec3 forward) {
         m_playerForward={forward.x/length,0.0f,forward.z/length};
 }
 
-void RendererNode::setHorrorPose(Vec3 position, float opacity) {
+void RendererNode::setHorrorPose(Vec3 position, float opacity, float timeSeconds) {
     if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
-        !std::isfinite(position.z) || !std::isfinite(opacity)) return;
+        !std::isfinite(position.z) || !std::isfinite(opacity) ||
+        !std::isfinite(timeSeconds)) return;
     m_horrorPosition=position;
     m_horrorOpacity=std::max(0.0f,std::min(1.0f,opacity));
+    m_horrorTime=timeSeconds;
 }
 
 bool RendererNode::ensureProgram() {
     if (m_program) return true;
     static constexpr char vertexSource[] =
         "attribute vec3 a_position; attribute vec4 a_color; uniform mat4 u_mvp; "
-        "varying vec4 v_color; void main(){ gl_Position=u_mvp*vec4(a_position,1.0); v_color=a_color; }";
+        "uniform float u_time; uniform float u_glitch; varying vec4 v_color; "
+        "void main(){ vec3 p=a_position; "
+        "float band=step(0.86,fract(sin(floor(p.y*13.0)+u_time*8.0)*43758.5453)); "
+        "float noise=fract(sin(p.y*91.0+u_time*23.0)*43758.5453)-0.5; "
+        "p.x+=(noise*0.22+band*0.48)*u_glitch; "
+        "gl_Position=u_mvp*vec4(p,1.0); v_color=a_color; }";
     static constexpr char fragmentSource[] =
         "precision mediump float; varying vec4 v_color; uniform float u_opacity; "
         "void main(){ gl_FragColor=vec4(v_color.rgb,v_color.a*u_opacity); }";
@@ -239,7 +246,10 @@ bool RendererNode::ensureProgram() {
     m_program=program;
     m_mvpLocation=glGetUniformLocation(program,"u_mvp");
     m_opacityLocation=glGetUniformLocation(program,"u_opacity");
-    if (m_mvpLocation < 0 || m_opacityLocation < 0) {
+    m_timeLocation=glGetUniformLocation(program,"u_time");
+    m_glitchLocation=glGetUniformLocation(program,"u_glitch");
+    if (m_mvpLocation < 0 || m_opacityLocation < 0 ||
+        m_timeLocation < 0 || m_glitchLocation < 0) {
         glDeleteProgram(program);
         m_program=0;
         return false;
@@ -254,6 +264,8 @@ void RendererNode::releaseProgram() {
     m_program=0;
     m_mvpLocation=-1;
     m_opacityLocation=-1;
+    m_timeLocation=-1;
+    m_glitchLocation=-1;
 }
 
 void RendererNode::draw() {
@@ -329,6 +341,8 @@ void RendererNode::draw() {
     glUseProgram(m_program);
     glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,viewProjection.v);
     glUniform1f(m_opacityLocation,1.0f);
+    glUniform1f(m_timeLocation,m_horrorTime);
+    glUniform1f(m_glitchLocation,0.0f);
     glBindBuffer(GL_ARRAY_BUFFER,0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
     glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
@@ -352,6 +366,7 @@ void RendererNode::draw() {
         glDepthMask(GL_FALSE);
         glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,horrorMvp.v);
         glUniform1f(m_opacityLocation,m_horrorOpacity);
+        glUniform1f(m_glitchLocation,1.0f);
         glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
             static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].position);
         glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
@@ -364,6 +379,7 @@ void RendererNode::draw() {
             static_cast<GLenum>(oldBlendDstRGB),static_cast<GLenum>(oldBlendSrcAlpha),
             static_cast<GLenum>(oldBlendDstAlpha));
         glUniform1f(m_opacityLocation,1.0f);
+        glUniform1f(m_glitchLocation,0.0f);
     }
     if (m_playerMesh.valid()) {
         glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,playerMvp.v);
