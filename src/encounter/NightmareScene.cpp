@@ -150,10 +150,13 @@ bool NightmareScene::init() {
     if (!m_worldLayer) return false;
     this->addChild(m_worldLayer, 1);
     buildWorldBackdrop();
-    // Render the true 3D geometry above the 2D fallback backdrop but below
-    // the player, Horror signal, writing markers, and touch UI.
+    // Keep the custom GLES renderer directly under the scene root. The
+    // first-person camera already uses world-space player coordinates, so it
+    // does not need the moving 2D camera transform. This also avoids nesting
+    // the raw-GLES draw pass inside the translated world-layer visit, reducing
+    // matrix-stack and render-hook interactions with other Geode mods.
     m_renderer3D = nightmare::world3d::RendererNode::create();
-    if (m_renderer3D) m_worldLayer->addChild(m_renderer3D, 1);
+    if (m_renderer3D) this->addChild(m_renderer3D, 2);
     buildNavigation();
     if (m_entityMark) m_worldLayer->addChild(m_entityMark, 5);
 
