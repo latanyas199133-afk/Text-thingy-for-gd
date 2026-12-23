@@ -150,6 +150,10 @@ bool NightmareScene::init() {
     if (!m_worldLayer) return false;
     this->addChild(m_worldLayer, 1);
     buildWorldBackdrop();
+    // Render the true 3D geometry above the 2D fallback backdrop but below
+    // the player, Horror signal, writing markers, and touch UI.
+    m_renderer3D = nightmare::world3d::RendererNode::create();
+    if (m_renderer3D) m_worldLayer->addChild(m_renderer3D, 1);
     if (m_entityMark) m_worldLayer->addChild(m_entityMark, 5);
 
     // A more readable little explorer: hood, scarf, jacket, pack, gloves and boots.
