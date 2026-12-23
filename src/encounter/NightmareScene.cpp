@@ -588,12 +588,20 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
     };
     m_previousPlayerPosition = m_playerWorldPosition;
 
+    const nightmare::world3d::Vec3 player3D{
+        (m_playerWorldPosition.x-1100.0f)/70.0f,
+        0.0f,
+        (900.0f-m_playerWorldPosition.y)/70.0f
+    };
+    const bool horrorVisible=m_horrorNavigation.hasLineOfSight(
+        player3D,m_horrorNavPosition);
     const auto state = m_horrorAI.update(
         dt,
         {m_playerWorldPosition.x, m_playerWorldPosition.y},
         {velocity.x, velocity.y},
         {m_playerFacing.x, m_playerFacing.y},
         active,
+        horrorVisible,
         {90.0f, 90.0f},
         {2110.0f, 1410.0f}
     );
