@@ -124,6 +124,10 @@ void RendererNode::onEnter() {
 
 void RendererNode::onExit() {
     releaseProgram();
+    if (m_vertexBuffer) glDeleteBuffers(1, &m_vertexBuffer);
+    if (m_indexBuffer) glDeleteBuffers(1, &m_indexBuffer);
+    m_vertexBuffer = 0;
+    m_indexBuffer = 0;
     CCNode::onExit();
 }
 
@@ -282,11 +286,8 @@ void RendererNode::draw() {
     const GLboolean blendEnabled=glIsEnabled(GL_BLEND);
     const GLboolean cullEnabled=glIsEnabled(GL_CULL_FACE);
     glGetIntegerv(GL_DEPTH_BITS,&depthBits);
-    if (depthBits<=0) {
-        // This framebuffer has no depth attachment; fail closed instead of
-        // drawing a fake 3D scene without correct depth ordering.
-        return;
-    }
+    if (depthBits<=0) return;
+
     glGetIntegerv(GL_CURRENT_PROGRAM,&oldProgram);
     glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&oldArrayBuffer);
     glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING,&oldElementBuffer);
@@ -309,6 +310,16 @@ void RendererNode::draw() {
         glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_STRIDE,&attrs[i].stride);
         glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING,&attrs[i].buffer);
         glGetVertexAttribPointerv(i,GL_VERTEX_ATTRIB_ARRAY_POINTER,&attrs[i].pointer);
+    }
+
+    if (!m_vertexBuffer) glGenBuffers(1,&m_vertexBuffer);
+    if (!m_indexBuffer) glGenBuffers(1,&m_indexBuffer);
+    if (!m_vertexBuffer || !m_indexBuffer) {
+        if (m_vertexBuffer) glDeleteBuffers(1,&m_vertexBuffer);
+        if (m_indexBuffer) glDeleteBuffers(1,&m_indexBuffer);
+        m_vertexBuffer=0;
+        m_indexBuffer=0;
+        return;
     }
 
     glEnable(GL_DEPTH_TEST);
@@ -339,57 +350,46 @@ void RendererNode::draw() {
     const Mat4 playerMvp=multiply(viewProjection,playerModel);
 
     glUseProgram(m_program);
-    glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,viewProjection.v);
-    glUniform1f(m_opacityLocation,1.0f);
     glUniform1f(m_timeLocation,m_horrorTime);
-    glUniform1f(m_glitchLocation,0.0f);
-    glBindBuffer(GL_ARRAY_BUFFER,0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
+    glBindBuffer(GL_ARRAY_BUFFER,m_vertexBuffer);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m_indexBuffer);
     glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
     glEnableVertexAttribArray(static_cast<GLuint>(m_colorLocation));
 
-    for (const auto& mesh : m_meshes) {
-        if (!mesh.valid()) continue;
+    const auto drawMesh=[this](const Mesh& mesh,const Mat4& mvp,float opacity,float glitch) {
+        if (!mesh.valid()) return;
+        glBufferData(GL_ARRAY_BUFFER,
+            static_cast<GLsizeiptr>(mesh.vertices.size()*sizeof(Vertex)),
+            mesh.vertices.data(),GL_STREAM_DRAW);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+            static_cast<GLsizeiptr>(mesh.indices.size()*sizeof(std::uint16_t)),
+            mesh.indices.data(),GL_STREAM_DRAW);
         glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&mesh.vertices[0].position);
+            static_cast<GLsizei>(sizeof(Vertex)),
+            reinterpret_cast<const void*>(offsetof(Vertex,position)));
         glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&mesh.vertices[0].color);
+            static_cast<GLsizei>(sizeof(Vertex)),
+            reinterpret_cast<const void*>(offsetof(Vertex,color)));
+        glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,mvp.v);
+        glUniform1f(m_opacityLocation,opacity);
+        glUniform1f(m_glitchLocation,glitch);
         glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(mesh.indices.size()),
-                       GL_UNSIGNED_SHORT,mesh.indices.data());
-    }
+                       GL_UNSIGNED_SHORT,nullptr);
+    };
 
-    if (m_horrorMesh.valid() && m_horrorOpacity > 0.01f) {
-        const Mat4 horrorModel=translation(m_horrorPosition);
-        const Mat4 horrorMvp=multiply(viewProjection,horrorModel);
+    for (const auto& mesh : m_meshes)
+        drawMesh(mesh,viewProjection,1.0f,0.0f);
+
+    if (m_horrorOpacity>0.01f) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
-        glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,horrorMvp.v);
-        glUniform1f(m_opacityLocation,m_horrorOpacity);
-        glUniform1f(m_glitchLocation,1.0f);
-        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].position);
-        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].color);
-        glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(m_horrorMesh.indices.size()),
-                       GL_UNSIGNED_SHORT,m_horrorMesh.indices.data());
+        drawMesh(m_horrorMesh,multiply(viewProjection,translation(m_horrorPosition)),
+                 m_horrorOpacity,1.0f);
         glDepthMask(oldDepthMask);
-        if (blendEnabled) glEnable(GL_BLEND); else glDisable(GL_BLEND);
-        glBlendFuncSeparate(static_cast<GLenum>(oldBlendSrcRGB),
-            static_cast<GLenum>(oldBlendDstRGB),static_cast<GLenum>(oldBlendSrcAlpha),
-            static_cast<GLenum>(oldBlendDstAlpha));
-        glUniform1f(m_opacityLocation,1.0f);
-        glUniform1f(m_glitchLocation,0.0f);
     }
-    if (m_playerMesh.valid()) {
-        glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,playerMvp.v);
-        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&m_playerMesh.vertices[0].position);
-        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&m_playerMesh.vertices[0].color);
-        glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(m_playerMesh.indices.size()),
-                       GL_UNSIGNED_SHORT,m_playerMesh.indices.data());
-    }
+
+    drawMesh(m_playerMesh,playerMvp,1.0f,0.0f);
 
     for (GLuint i=0;i<2;++i) {
         glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(attrs[i].buffer));
