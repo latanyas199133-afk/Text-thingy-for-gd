@@ -1,0 +1,274 @@
+#include "RendererNode3D.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+
+using namespace geode::prelude;
+
+namespace nightmare::world3d {
+namespace {
+constexpr float kPi = 3.14159265358979323846f;
+struct Mat4 { float v[16]{}; };
+struct AttributeState {
+    GLint enabled = 0;
+    GLint size = 4;
+    GLint type = GL_FLOAT;
+    GLint normalized = GL_FALSE;
+    GLint stride = 0;
+    GLint buffer = 0;
+    void* pointer = nullptr;
+};
+
+Mat4 identity() {
+    Mat4 m{};
+    m.v[0]=m.v[5]=m.v[10]=m.v[15]=1.0f;
+    return m;
+}
+Mat4 multiply(const Mat4& a, const Mat4& b) {
+    Mat4 out{};
+    for (int col=0; col<4; ++col)
+        for (int row=0; row<4; ++row)
+            for (int k=0; k<4; ++k)
+                out.v[col*4+row] += a.v[k*4+row] * b.v[col*4+k];
+    return out;
+}
+Mat4 perspective(float fov, float aspect, float nearPlane, float farPlane) {
+    Mat4 m{};
+    const float f=1.0f/std::tan(fov*0.5f);
+    m.v[0]=f/aspect; m.v[5]=f;
+    m.v[10]=(farPlane+nearPlane)/(nearPlane-farPlane);
+    m.v[11]=-1.0f;
+    m.v[14]=(2.0f*farPlane*nearPlane)/(nearPlane-farPlane);
+    return m;
+}
+Vec3 normalize(Vec3 a) {
+    const float len=std::sqrt(a.x*a.x+a.y*a.y+a.z*a.z);
+    if (len<0.00001f) return {0.0f,0.0f,-1.0f};
+    return {a.x/len,a.y/len,a.z/len};
+}
+float dot(Vec3 a, Vec3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+Vec3 cross(Vec3 a, Vec3 b) {
+    return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+}
+Mat4 lookAt(Vec3 eye, Vec3 target) {
+    const Vec3 f=normalize({target.x-eye.x,target.y-eye.y,target.z-eye.z});
+    const Vec3 s=normalize(cross(f,{0.0f,1.0f,0.0f}));
+    const Vec3 u=cross(s,f);
+    Mat4 m=identity();
+    m.v[0]=s.x; m.v[4]=s.y; m.v[8]=s.z;
+    m.v[1]=u.x; m.v[5]=u.y; m.v[9]=u.z;
+    m.v[2]=-f.x; m.v[6]=-f.y; m.v[10]=-f.z;
+    m.v[12]=-dot(s,eye); m.v[13]=-dot(u,eye); m.v[14]=dot(f,eye);
+    return m;
+}
+GLuint compileShader(GLenum type, const char* source) {
+    const GLuint shader=glCreateShader(type);
+    if (!shader) return 0;
+    glShaderSource(shader,1,&source,nullptr);
+    glCompileShader(shader);
+    GLint ok=GL_FALSE;
+    glGetShaderiv(shader,GL_COMPILE_STATUS,&ok);
+    if (ok!=GL_TRUE) {
+        GLint length=0; glGetShaderiv(shader,GL_INFO_LOG_LENGTH,&length);
+        if (length>1) {
+            std::string logText(static_cast<std::size_t>(length), '\0');
+            glGetShaderInfoLog(shader,length,nullptr,logText.data());
+            log::error("Nightmare Engine 3D vertex/fragment shader: {}",logText);
+        }
+        glDeleteShader(shader);
+        return 0;
+    }
+    return shader;
+}
+} // namespace
+
+RendererNode* RendererNode::create() {
+    auto* node=new RendererNode();
+    if (node && node->init()) {
+        node->autorelease();
+        return node;
+    }
+    CC_SAFE_DELETE(node);
+    return nullptr;
+}
+
+bool RendererNode::init() {
+    if (!CCNode::init()) return false;
+    return buildMeshes();
+}
+
+void RendererNode::onEnter() {
+    CCNode::onEnter();
+    // GL resources are created lazily from draw(), when a context is current.
+}
+
+void RendererNode::onExit() {
+    releaseProgram();
+    CCNode::onExit();
+}
+
+bool RendererNode::buildMeshes() {
+    const Color ground{0.055f,0.16f,0.095f,1.0f};
+    const Color bark{0.19f,0.105f,0.055f,1.0f};
+    const Color leavesA{0.035f,0.19f,0.085f,1.0f};
+    const Color leavesB{0.055f,0.25f,0.12f,1.0f};
+    const Color stone{0.29f,0.31f,0.29f,1.0f};
+    const Color path{0.24f,0.19f,0.13f,1.0f};
+    m_meshes.push_back(GeometryBuilder::makeGround(40.0f,ground));
+    // Winding path built from connected 3D slabs, not a screen-space texture.
+    m_meshes.push_back(GeometryBuilder::makeBox({0.0f,0.035f,1.0f},{2.2f,0.035f,13.0f},path));
+    m_meshes.push_back(GeometryBuilder::makeBox({-2.8f,0.04f,-5.0f},{1.2f,0.04f,4.0f},path));
+    m_meshes.push_back(GeometryBuilder::makeBox({2.6f,0.04f,-13.0f},{1.2f,0.04f,4.0f},path));
+    m_meshes.push_back(GeometryBuilder::makeTree({-8.0f,0.0f,-4.0f},3.5f,5.4f,2.1f,bark,leavesA));
+    m_meshes.push_back(GeometryBuilder::makeTree({-13.0f,0.0f,-12.0f},4.2f,6.0f,2.5f,bark,leavesB));
+    m_meshes.push_back(GeometryBuilder::makeTree({8.0f,0.0f,-7.0f},3.8f,5.8f,2.3f,bark,leavesB));
+    m_meshes.push_back(GeometryBuilder::makeTree({14.0f,0.0f,-16.0f},4.0f,6.4f,2.6f,bark,leavesA));
+    m_meshes.push_back(GeometryBuilder::makePillar({-4.8f,0.0f,-18.0f},1.6f,4.6f,stone));
+    m_meshes.push_back(GeometryBuilder::makePillar({5.5f,0.0f,-21.0f},1.8f,3.4f,stone));
+    m_meshes.push_back(GeometryBuilder::makeBox({-5.5f,0.55f,-5.0f},{1.1f,0.55f,0.8f},{0.22f,0.25f,0.22f,1.0f}));
+    m_meshes.push_back(GeometryBuilder::makeBox({5.8f,0.42f,-10.0f},{0.8f,0.42f,1.1f},{0.25f,0.27f,0.23f,1.0f}));
+    return !m_meshes.empty();
+}
+
+bool RendererNode::ensureProgram() {
+    if (m_program) return true;
+    static constexpr char vertexSource[] =
+        "attribute vec3 a_position; attribute vec4 a_color; uniform mat4 u_mvp; "
+        "varying vec4 v_color; void main(){ gl_Position=u_mvp*vec4(a_position,1.0); v_color=a_color; }";
+    static constexpr char fragmentSource[] =
+        "precision mediump float; varying vec4 v_color; "
+        "void main(){ gl_FragColor=v_color; }";
+    const GLuint vs=compileShader(GL_VERTEX_SHADER,vertexSource);
+    const GLuint fs=compileShader(GL_FRAGMENT_SHADER,fragmentSource);
+    if (!vs || !fs) {
+        if (vs) glDeleteShader(vs);
+        if (fs) glDeleteShader(fs);
+        return false;
+    }
+    const GLuint program=glCreateProgram();
+    glAttachShader(program,vs); glAttachShader(program,fs);
+    glBindAttribLocation(program,0,"a_position");
+    glBindAttribLocation(program,1,"a_color");
+    glLinkProgram(program);
+    glDeleteShader(vs); glDeleteShader(fs);
+    GLint linked=GL_FALSE;
+    glGetProgramiv(program,GL_LINK_STATUS,&linked);
+    if (linked!=GL_TRUE) {
+        GLint length=0; glGetProgramiv(program,GL_INFO_LOG_LENGTH,&length);
+        if (length>1) {
+            std::string info(static_cast<std::size_t>(length),'\0');
+            glGetProgramInfoLog(program,length,nullptr,info.data());
+            log::error("Nightmare Engine 3D program link: {}",info);
+        }
+        glDeleteProgram(program);
+        return false;
+    }
+    m_program=program;
+    m_mvpLocation=glGetUniformLocation(program,"u_mvp");
+    m_positionLocation=0;
+    m_colorLocation=1;
+    return m_mvpLocation>=0;
+}
+
+void RendererNode::releaseProgram() {
+    if (m_program) glDeleteProgram(m_program);
+    m_program=0;
+    m_mvpLocation=-1;
+}
+
+void RendererNode::draw() {
+    if (m_meshes.empty() || !ensureProgram()) return;
+
+    GLint depthBits=0, oldProgram=0, oldArrayBuffer=0, oldElementBuffer=0;
+    GLint oldViewport[4]{}, oldDepthFunc=GL_LESS, oldBlendSrc=GL_ONE, oldBlendDst=GL_ZERO;
+    GLint oldCullMode=GL_BACK, oldActiveTexture=GL_TEXTURE0, oldTexture=0;
+    GLboolean oldDepthMask=GL_TRUE;
+    const GLboolean depthEnabled=glIsEnabled(GL_DEPTH_TEST);
+    const GLboolean blendEnabled=glIsEnabled(GL_BLEND);
+    const GLboolean cullEnabled=glIsEnabled(GL_CULL_FACE);
+    glGetIntegerv(GL_DEPTH_BITS,&depthBits);
+    if (depthBits<=0) {
+        // This framebuffer has no depth attachment; fail closed instead of
+        // drawing a fake 3D scene without correct depth ordering.
+        return;
+    }
+    glGetIntegerv(GL_CURRENT_PROGRAM,&oldProgram);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&oldArrayBuffer);
+    glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING,&oldElementBuffer);
+    glGetIntegerv(GL_VIEWPORT,oldViewport);
+    glGetIntegerv(GL_DEPTH_FUNC,&oldDepthFunc);
+    glGetBooleanv(GL_DEPTH_WRITEMASK,&oldDepthMask);
+    glGetIntegerv(GL_BLEND_SRC_RGB,&oldBlendSrc);
+    glGetIntegerv(GL_BLEND_DST_RGB,&oldBlendDst);
+    glGetIntegerv(GL_CULL_FACE_MODE,&oldCullMode);
+    glGetIntegerv(GL_ACTIVE_TEXTURE,&oldActiveTexture);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D,&oldTexture);
+
+    std::array<AttributeState,2> attrs{};
+    for (GLuint i=0;i<2;++i) {
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_ENABLED,&attrs[i].enabled);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_SIZE,&attrs[i].size);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_TYPE,&attrs[i].type);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_NORMALIZED,&attrs[i].normalized);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_STRIDE,&attrs[i].stride);
+        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING,&attrs[i].buffer);
+        glGetVertexAttribPointerv(i,GL_VERTEX_ATTRIB_ARRAY_POINTER,&attrs[i].pointer);
+    }
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    glClearDepthf(1.0f);
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    const float width=static_cast<float>(std::max(oldViewport[2],1));
+    const float height=static_cast<float>(std::max(oldViewport[3],1));
+    const Mat4 projection=perspective(65.0f*kPi/180.0f,width/height,0.1f,120.0f);
+    const Mat4 view=lookAt({0.0f,6.5f,15.5f},{0.0f,2.0f,-5.0f});
+    const Mat4 mvp=multiply(projection,view);
+
+    glUseProgram(m_program);
+    glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,mvp.v);
+    glBindBuffer(GL_ARRAY_BUFFER,0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
+    glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
+    glEnableVertexAttribArray(static_cast<GLuint>(m_colorLocation));
+
+    for (const auto& mesh : m_meshes) {
+        if (!mesh.valid()) continue;
+        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&mesh.vertices[0].position);
+        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&mesh.vertices[0].color);
+        glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(mesh.indices.size()),
+                       GL_UNSIGNED_SHORT,mesh.indices.data());
+    }
+
+    for (GLuint i=0;i<2;++i) {
+        glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(attrs[i].buffer));
+        glVertexAttribPointer(i,attrs[i].size,static_cast<GLenum>(attrs[i].type),
+            static_cast<GLboolean>(attrs[i].normalized),attrs[i].stride,attrs[i].pointer);
+        if (attrs[i].enabled) glEnableVertexAttribArray(i);
+        else glDisableVertexAttribArray(i);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(oldArrayBuffer));
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,static_cast<GLuint>(oldElementBuffer));
+    glUseProgram(static_cast<GLuint>(oldProgram));
+    glDepthFunc(static_cast<GLenum>(oldDepthFunc));
+    glDepthMask(oldDepthMask);
+    if (depthEnabled) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
+    if (blendEnabled) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+    if (cullEnabled) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
+    glCullFace(static_cast<GLenum>(oldCullMode));
+    glBlendFunc(static_cast<GLenum>(oldBlendSrc),static_cast<GLenum>(oldBlendDst));
+    glActiveTexture(static_cast<GLenum>(oldActiveTexture));
+    glBindTexture(GL_TEXTURE_2D,static_cast<GLuint>(oldTexture));
+    glViewport(oldViewport[0],oldViewport[1],oldViewport[2],oldViewport[3]);
+    ccGLInvalidateStateCache();
+}
+
+} // namespace nightmare::world3d
