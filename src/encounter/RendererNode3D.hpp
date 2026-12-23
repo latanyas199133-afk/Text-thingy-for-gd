@@ -15,6 +15,9 @@ public:
     bool init() override;
     void onEnter() override;
     void onExit() override;
+    // This renderer computes its own view/projection matrices and has no
+    // transformed children. Skip Cocos' matrix-stack visit path entirely.
+    void visit() override;
     void draw() override;
     void setPlayerPose(Vec3 position, Vec3 forward);
     void setHorrorPose(Vec3 position, float opacity, float timeSeconds);
