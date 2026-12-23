@@ -53,6 +53,21 @@ bool NavigationGrid::isBlocked(int x, int z) const {
     return m_blocked[index(x,z)]!=0;
 }
 
+bool NavigationGrid::hasLineOfSight(Vec3 from, Vec3 to) const {
+    int startX=0,startZ=0,endX=0,endZ=0;
+    if (!toCell(from,startX,startZ) || !toCell(to,endX,endZ)) return false;
+    const float dx=to.x-from.x, dz=to.z-from.z;
+    const float span=std::sqrt(dx*dx+dz*dz);
+    const int samples=std::max(1,static_cast<int>(std::ceil(span/(m_cellSize*0.2f))));
+    for(int i=1;i<samples;++i) {
+        const float t=static_cast<float>(i)/static_cast<float>(samples);
+        const int x=static_cast<int>(std::floor((from.x+dx*t-m_originX)/m_cellSize));
+        const int z=static_cast<int>(std::floor((from.z+dz*t-m_originZ)/m_cellSize));
+        if(isBlocked(x,z)) return false;
+    }
+    return true;
+}
+
 bool NavigationGrid::toCell(Vec3 point, int& x, int& z) const {
     if (!valid() || !std::isfinite(point.x) || !std::isfinite(point.z)) return false;
     x=static_cast<int>(std::floor((point.x-m_originX)/m_cellSize));
