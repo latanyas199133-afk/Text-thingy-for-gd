@@ -5,6 +5,7 @@
 #include "EncounterController.hpp"
 #include "HorrorAI.hpp"
 #include "RendererNode3D.hpp"
+#include "Navigation3D.hpp"
 #include "MysteryNotebook.hpp"
 #include "SceneLifecycle.hpp"
 
@@ -35,6 +36,7 @@ private:
     int laneForAttack(std::uint32_t attackIndex) const;
     void updateEntityAI(float deltaSeconds, nightmare::EncounterStage stage);
     void buildWorldBackdrop();
+    void buildNavigation();
 
     nightmare::EncounterController m_controller;
     nightmare::HorrorAI m_horrorAI;
@@ -49,6 +51,12 @@ private:
     cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
     cocos2d::CCNode* m_worldLayer = nullptr;
     nightmare::world3d::RendererNode* m_renderer3D = nullptr;
+    nightmare::world3d::NavigationGrid m_horrorNavigation{41, 34, -20.0f, -24.0f, 1.0f};
+    nightmare::world3d::Vec3 m_horrorNavPosition{7.857f, 0.0f, -2.571f};
+    std::vector<nightmare::world3d::Vec3> m_horrorPath;
+    std::size_t m_horrorPathIndex = 0;
+    nightmare::world3d::Vec3 m_horrorLastGoal{0.0f, 0.0f, 0.0f};
+    float m_horrorRepathTimer = 0.0f;
     CCMenuItemSpriteExtra* m_readButton = nullptr;
     cocos2d::CCDrawNode* m_joystickBase = nullptr;
     cocos2d::CCDrawNode* m_joystickKnob = nullptr;
