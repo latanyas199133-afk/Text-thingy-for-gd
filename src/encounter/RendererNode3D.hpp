@@ -28,6 +28,7 @@ private:
     GLint m_mvpLocation = -1;
     GLint m_positionLocation = -1;
     GLint m_colorLocation = -1;
+    GLint m_opacityLocation = -1;
     std::vector<Mesh> m_meshes;
     Mesh m_playerMesh;
     Mesh m_horrorMesh;
