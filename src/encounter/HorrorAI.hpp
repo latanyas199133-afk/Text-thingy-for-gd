@@ -28,7 +28,7 @@ public:
     void reset(std::uint32_t seed, HorrorPoint initialPosition);
     HorrorAISnapshot update(float deltaSeconds, HorrorPoint playerPosition,
                             HorrorPoint playerVelocity, HorrorPoint playerFacing,
-                            bool encounterActive,
+                            bool encounterActive, bool playerHasLineOfSight = true,
                             HorrorPoint worldMinimum = {90.0f, 90.0f},
                             HorrorPoint worldMaximum = {2110.0f, 1410.0f});
     [[nodiscard]] HorrorAISnapshot snapshot() const;
