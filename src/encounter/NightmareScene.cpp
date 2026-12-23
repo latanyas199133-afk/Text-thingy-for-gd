@@ -451,10 +451,10 @@ void NightmareScene::resetEncounterPresentation() {
     m_survivedAttacks = 0;
     m_visualClock = 0.0f;
     m_horrorAI.reset(0x91E10DA5u, {1650.0f, 1080.0f});
-    m_entityWorldPosition = {1650.0f, 1080.0f};
+    m_entityWorldPosition = cocos2d::CCPoint(1650.0f, 1080.0f);
     m_entityOpacity = 0.0f;
     m_previousPlayerPosition = m_playerWorldPosition;
-    m_playerFacing = {0.0f, -1.0f};
+    m_playerFacing = cocos2d::CCPoint(0.0f, -1.0f);
 
     if (m_stabilityLabel) {
         m_stabilityLabel->setString("SIGNAL STABILITY: ***");
@@ -549,7 +549,7 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
         {90.0f, 90.0f},
         {2110.0f, 1410.0f}
     );
-    m_entityWorldPosition = {state.position.x, state.position.y};
+    m_entityWorldPosition = cocos2d::CCPoint(state.position.x, state.position.y);
     m_entityOpacity = state.opacity;
     if (m_entityMark) m_entityMark->setPosition(m_entityWorldPosition);
 }
