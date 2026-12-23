@@ -394,11 +394,12 @@ void RendererNode::draw() {
     for (const auto& mesh : m_meshes) drawMesh(mesh, viewProjection, 1.0f, 0.0f);
 
     if (m_horrorOpacity > 0.01f) {
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        glDepthMask(GL_FALSE);
+        // Keep the Horror on the same opaque depth-tested path as the world.
+        // Its glitch appearance comes from fragmented geometry and shader
+        // distortion; changing blend/depth-write state only when it activates
+        // is unnecessary and risks colliding with other GLES render hooks.
         drawMesh(m_horrorMesh, multiply(viewProjection, translation(m_horrorPosition)),
-                 m_horrorOpacity, 1.0f);
+                 1.0f, 1.0f);
     }
 
     // Restore vertex attribute descriptors before restoring the shared buffer
