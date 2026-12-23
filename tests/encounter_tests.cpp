@@ -240,6 +240,47 @@ int main() {
     assert(!notebook.storyConnected());
     assert(!notebook.hasDeduction(Deduction::ReconstructedAccount));
 
-    std::cout << "EncounterController tests passed\n";
+    // The Horror's local AI is deterministic for a fixed seed and reacts to
+    // player movement, approaches through distinct states, then vanishes.
+    nightmare::HorrorAI horrorA;
+    nightmare::HorrorAI horrorB;
+    horrorA.reset(0x1234u, {700.0f, 700.0f});
+    horrorB.reset(0x1234u, {700.0f, 700.0f});
+    bool sawStalking = false;
+    bool sawFeinting = false;
+    bool sawVanishing = false;
+    for (int frame = 0; frame < 1800; ++frame) {
+        const nightmare::HorrorPoint player{1000.0f + static_cast<float>(frame % 240), 800.0f};
+        const nightmare::HorrorPoint velocity{60.0f, 0.0f};
+        const nightmare::HorrorPoint facing{1.0f, 0.0f};
+        const auto a = horrorA.update(1.0f / 60.0f, player, velocity, facing, true);
+        const auto b = horrorB.update(1.0f / 60.0f, player, velocity, facing, true);
+        assert(a.behavior == b.behavior);
+        assert(a.position.x == b.position.x);
+        assert(a.position.y == b.position.y);
+        assert(a.opacity == b.opacity);
+        assert(a.position.x >= 90.0f && a.position.x <= 2110.0f);
+        assert(a.position.y >= 90.0f && a.position.y <= 1410.0f);
+        sawStalking = sawStalking || a.behavior == nightmare::HorrorBehavior::Stalking;
+        sawFeinting = sawFeinting || a.behavior == nightmare::HorrorBehavior::Feinting;
+        sawVanishing = sawVanishing || a.behavior == nightmare::HorrorBehavior::Vanishing;
+    }
+    assert(sawStalking);
+    assert(sawFeinting);
+    assert(sawVanishing);
+
+    const auto beforeInactive = horrorA.snapshot();
+    for (int frame = 0; frame < 120; ++frame) {
+        horrorA.update(1.0f / 60.0f, {1000.0f, 800.0f}, {0.0f, 0.0f},
+                       {0.0f, -1.0f}, false);
+    }
+    assert(horrorA.snapshot().opacity <= beforeInactive.opacity);
+    const auto stable = horrorA.snapshot();
+    horrorA.update(std::numeric_limits<float>::quiet_NaN(), {0.0f, 0.0f},
+                   {0.0f, 0.0f}, {0.0f, 0.0f}, true);
+    assert(horrorA.snapshot().position.x == stable.position.x);
+    assert(horrorA.snapshot().position.y == stable.position.y);
+
+    std::cout << "Encounter and HorrorAI tests passed\\n";
     return 0;
 }
