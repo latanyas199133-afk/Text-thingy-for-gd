@@ -2,7 +2,7 @@ name: Build and test Nightmare Engine
 
 on:
   push:
-    branches: ["nightmare-engine-prototype", "nightmare-engine-visual-pass", "nightmare-engine-joystick-polish", "nightmare-engine-controls-visual-fix", "nightmare-engine-ai-world-pass", "nightmare-engine-ai-world-pass-fix", "nightmare-engine-3d-foundation", "nightmare-engine-3d-geometry", "nightmare-engine-3d-renderer", "nightmare-engine-3d-camera", "nightmare-engine-3d-horror", "nightmare-engine-3d-state-fix", "nightmare-engine-3d-navigation", "nightmare-engine-3d-player-collision"]
+    branches: ["nightmare-engine-prototype", "nightmare-engine-visual-pass", "nightmare-engine-joystick-polish", "nightmare-engine-controls-visual-fix", "nightmare-engine-ai-world-pass", "nightmare-engine-ai-world-pass-fix", "nightmare-engine-3d-foundation", "nightmare-engine-3d-geometry", "nightmare-engine-3d-renderer", "nightmare-engine-3d-camera", "nightmare-engine-3d-horror", "nightmare-engine-3d-state-fix", "nightmare-engine-3d-navigation", "nightmare-engine-3d-player-collision", "nightmare-engine-3d-perception"]
   workflow_dispatch:
 
 concurrency:
