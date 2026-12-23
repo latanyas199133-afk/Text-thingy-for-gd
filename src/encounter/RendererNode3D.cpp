@@ -167,9 +167,14 @@ bool RendererNode::ensureProgram() {
     }
     m_program=program;
     m_mvpLocation=glGetUniformLocation(program,"u_mvp");
+    if (m_mvpLocation < 0) {
+        glDeleteProgram(program);
+        m_program=0;
+        return false;
+    }
     m_positionLocation=0;
     m_colorLocation=1;
-    return m_mvpLocation>=0;
+    return true;
 }
 
 void RendererNode::releaseProgram() {
@@ -182,8 +187,11 @@ void RendererNode::draw() {
     if (m_meshes.empty() || !ensureProgram()) return;
 
     GLint depthBits=0, oldProgram=0, oldArrayBuffer=0, oldElementBuffer=0;
-    GLint oldViewport[4]{}, oldDepthFunc=GL_LESS, oldBlendSrc=GL_ONE, oldBlendDst=GL_ZERO;
-    GLint oldCullMode=GL_BACK, oldActiveTexture=GL_TEXTURE0, oldTexture=0;
+    GLint oldViewport[4]{}, oldDepthFunc=GL_LESS;
+    GLint oldBlendSrcRGB=GL_ONE, oldBlendDstRGB=GL_ZERO;
+    GLint oldBlendSrcAlpha=GL_ONE, oldBlendDstAlpha=GL_ZERO;
+    GLint oldCullMode=GL_BACK;
+    GLfloat oldDepthClear=1.0f;
     GLboolean oldDepthMask=GL_TRUE;
     const GLboolean depthEnabled=glIsEnabled(GL_DEPTH_TEST);
     const GLboolean blendEnabled=glIsEnabled(GL_BLEND);
@@ -200,11 +208,12 @@ void RendererNode::draw() {
     glGetIntegerv(GL_VIEWPORT,oldViewport);
     glGetIntegerv(GL_DEPTH_FUNC,&oldDepthFunc);
     glGetBooleanv(GL_DEPTH_WRITEMASK,&oldDepthMask);
-    glGetIntegerv(GL_BLEND_SRC_RGB,&oldBlendSrc);
-    glGetIntegerv(GL_BLEND_DST_RGB,&oldBlendDst);
+    glGetIntegerv(GL_BLEND_SRC_RGB,&oldBlendSrcRGB);
+    glGetIntegerv(GL_BLEND_DST_RGB,&oldBlendDstRGB);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA,&oldBlendSrcAlpha);
+    glGetIntegerv(GL_BLEND_DST_ALPHA,&oldBlendDstAlpha);
     glGetIntegerv(GL_CULL_FACE_MODE,&oldCullMode);
-    glGetIntegerv(GL_ACTIVE_TEXTURE,&oldActiveTexture);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D,&oldTexture);
+    glGetFloatv(GL_DEPTH_CLEAR_VALUE,&oldDepthClear);
 
     std::array<AttributeState,2> attrs{};
     for (GLuint i=0;i<2;++i) {
@@ -264,9 +273,10 @@ void RendererNode::draw() {
     if (blendEnabled) glEnable(GL_BLEND); else glDisable(GL_BLEND);
     if (cullEnabled) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
     glCullFace(static_cast<GLenum>(oldCullMode));
-    glBlendFunc(static_cast<GLenum>(oldBlendSrc),static_cast<GLenum>(oldBlendDst));
-    glActiveTexture(static_cast<GLenum>(oldActiveTexture));
-    glBindTexture(GL_TEXTURE_2D,static_cast<GLuint>(oldTexture));
+    glBlendFuncSeparate(static_cast<GLenum>(oldBlendSrcRGB),
+        static_cast<GLenum>(oldBlendDstRGB),static_cast<GLenum>(oldBlendSrcAlpha),
+        static_cast<GLenum>(oldBlendDstAlpha));
+    glClearDepthf(oldDepthClear);
     glViewport(oldViewport[0],oldViewport[1],oldViewport[2],oldViewport[3]);
     ccGLInvalidateStateCache();
 }
