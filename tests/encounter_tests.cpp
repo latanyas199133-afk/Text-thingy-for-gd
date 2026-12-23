@@ -1,5 +1,6 @@
 #include "encounter/EncounterController.hpp"
 #include "encounter/HorrorAI.hpp"
+#include "encounter/World3D.hpp"
 #include "encounter/SceneLifecycle.hpp"
 #include "encounter/MysteryNotebook.hpp"
 #include "encounter/AncientWritingArchive.hpp"
@@ -16,6 +17,22 @@ using nightmare::EncounterEvent;
 using nightmare::EncounterStage;
 
 int main() {
+    // 3D camera projection: centered target, depth rejection, and bad input.
+    nightmare::world3d::Camera3D camera3d;
+    camera3d.setPosition({0.0f, 0.0f, 5.0f});
+    camera3d.setTarget({0.0f, 0.0f, 0.0f});
+    camera3d.setPerspective(70.0f, 16.0f / 9.0f, 0.1f, 500.0f);
+    const auto centerProjection = camera3d.project({0.0f, 0.0f, 0.0f}, 1600.0f, 900.0f);
+    assert(centerProjection.visible);
+    assert(std::abs(centerProjection.x - 800.0f) < 0.01f);
+    assert(std::abs(centerProjection.y - 450.0f) < 0.01f);
+    assert(centerProjection.depth > 4.9f && centerProjection.depth < 5.1f);
+    assert(!camera3d.project({0.0f, 0.0f, 6.0f}, 1600.0f, 900.0f).visible);
+    assert(!camera3d.project({0.0f, 0.0f, 0.0f}, 0.0f, 900.0f).visible);
+    camera3d.setPosition({0.0f, 0.0f, 5.0f});
+    camera3d.setTarget({0.0f, 0.0f, 0.0f});
+    assert(nightmare::world3d::distance({0.0f, 0.0f, 0.0f}, {3.0f, 4.0f, 0.0f}) == 5.0f);
+
     // Only one arena may be open at a time; closing permits a fresh open.
     assert(nightmare::SceneLifecycle::tryOpen());
     assert(!nightmare::SceneLifecycle::tryOpen());
