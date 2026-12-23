@@ -6,6 +6,7 @@
 #include "encounter/AncientWritingArchive.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <string>
