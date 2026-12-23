@@ -17,6 +17,7 @@ public:
     void onExit() override;
     void draw() override;
     void setPlayerPose(Vec3 position, Vec3 forward);
+    void setHorrorPose(Vec3 position, float opacity);
 
 private:
     bool buildMeshes();
@@ -29,6 +30,9 @@ private:
     GLint m_colorLocation = -1;
     std::vector<Mesh> m_meshes;
     Mesh m_playerMesh;
+    Mesh m_horrorMesh;
+    Vec3 m_horrorPosition{0.0f, 0.0f, -8.0f};
+    float m_horrorOpacity = 0.0f;
     Vec3 m_playerPosition{0.0f, 0.0f, 0.0f};
     Vec3 m_playerForward{0.0f, 0.0f, 1.0f};
 };
