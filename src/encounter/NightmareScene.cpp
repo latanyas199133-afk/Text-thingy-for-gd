@@ -203,6 +203,7 @@ bool NightmareScene::init() {
 
     m_playerWorldPosition = cocos2d::CCPoint(1100.0f, 900.0f);
     m_previousPlayerPosition = m_playerWorldPosition;
+    m_horrorAI.reset(0x91E10DA5u, {1650.0f, 1080.0f});
     for (int i = 0; i < 63; ++i) {
         const int column = i % 9;
         const int row = i / 9;
@@ -338,6 +339,7 @@ void NightmareScene::update(float deltaSeconds) {
                                           m_joystickVector.y * m_joystickVector.y);
         if (m_playerMarker && magnitude > 0.12f) {
             const float heading = std::atan2(m_joystickVector.y, m_joystickVector.x) * 57.2957795f;
+            m_playerFacing = m_joystickVector;
             m_playerMarker->setRotation(90.0f - heading);
             m_playerMarker->setPosition({m_playerWorldPosition.x,
                 m_playerWorldPosition.y + std::sin(m_visualClock * 17.0f) * 2.0f * magnitude});
@@ -447,9 +449,12 @@ void NightmareScene::resetEncounterPresentation() {
     m_stability = 3;
     m_lastResolvedAttack = 0;
     m_survivedAttacks = 0;
-    m_glitchRandomState = 0x91E10DA5u;
-    m_nextGlitchTeleport = 0.0f;
     m_visualClock = 0.0f;
+    m_horrorAI.reset(0x91E10DA5u, {1650.0f, 1080.0f});
+    m_entityWorldPosition = cocos2d::CCPoint(1650.0f, 1080.0f);
+    m_entityOpacity = 0.0f;
+    m_previousPlayerPosition = m_playerWorldPosition;
+    m_playerFacing = cocos2d::CCPoint(0.0f, -1.0f);
 
     if (m_stabilityLabel) {
         m_stabilityLabel->setString("SIGNAL STABILITY: ***");
@@ -465,25 +470,6 @@ void NightmareScene::resetEncounterPresentation() {
         m_corruptionOverlay->setOpacity(0);
     }
     positionPlayer();
-}
-
-void NightmareScene::placeHorrorAtUnexpectedPosition() {
-    if (!m_entityMark) return;
-    auto nextUnit = [this]() {
-        m_glitchRandomState = m_glitchRandomState * 1664525u + 1013904223u;
-        return static_cast<float>((m_glitchRandomState >> 8) & 0x00FFFFFFu) / 16777215.0f;
-    };
-    // It never chooses a simple fixed lane. It reappears at an irregular
-    // distance and angle from the explorer, sometimes uncomfortably close.
-    const float angle = nextUnit() * 6.2831853f;
-    const float distance = 250.0f + nextUnit() * 650.0f;
-    m_entityWorldPosition = {
-        std::max(100.0f, std::min(2100.0f, m_playerWorldPosition.x + std::cos(angle) * distance)),
-        std::max(100.0f, std::min(1400.0f, m_playerWorldPosition.y + std::sin(angle) * distance))
-    };
-    m_entityMark->setPosition(m_entityWorldPosition);
-    m_nextGlitchTeleport = m_visualClock + 1.4f + nextUnit() * 4.6f;
-    m_entityDecisionTimer = 1.1f + nextUnit() * 2.4f;
 }
 
 void NightmareScene::buildWorldBackdrop() {
@@ -547,72 +533,25 @@ void NightmareScene::buildWorldBackdrop() {
 void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStage stage) {
     const bool active = stage >= nightmare::EncounterStage::FirstContact &&
                         stage <= nightmare::EncounterStage::Hunt;
-    if (!active || !m_entityMark) {
-        m_entityOpacity = 0.0f;
-        return;
-    }
-    auto nextUnit = [this]() {
-        m_glitchRandomState = m_glitchRandomState * 1664525u + 1013904223u;
-        return static_cast<float>((m_glitchRandomState >> 8) & 0x00FFFFFFu) / 16777215.0f;
+    const float dt = std::isfinite(deltaSeconds) ? std::min(std::max(deltaSeconds, 0.0f), 0.05f) : 0.0f;
+    const cocos2d::CCPoint velocity{
+        dt > 0.0f ? (m_playerWorldPosition.x - m_previousPlayerPosition.x) / dt : 0.0f,
+        dt > 0.0f ? (m_playerWorldPosition.y - m_previousPlayerPosition.y) / dt : 0.0f
     };
-    const float dx = m_playerWorldPosition.x - m_entityWorldPosition.x;
-    const float dy = m_playerWorldPosition.y - m_entityWorldPosition.y;
-    const float distance = std::sqrt(dx * dx + dy * dy);
-    const float playerDx = m_playerWorldPosition.x - m_previousPlayerPosition.x;
-    const float playerDy = m_playerWorldPosition.y - m_previousPlayerPosition.y;
-    const float playerSpeed = std::sqrt(playerDx * playerDx + playerDy * playerDy) /
-                              std::max(deltaSeconds, 0.001f);
-    const std::uint32_t previousBehaviorState = m_entityBehaviorState;
     m_previousPlayerPosition = m_playerWorldPosition;
 
-    // States: 0 = distant observation, 1 = stalking, 2 = brief lunge,
-    // 3 = vanishing/repositioning. Its choices react to player distance and motion.
-    m_entityDecisionTimer -= deltaSeconds;
-    m_entityLungeTimer = std::max(0.0f, m_entityLungeTimer - deltaSeconds);
-    if (distance > 900.0f) {
-        m_entityBehaviorState = 0;
-        m_entityOpacity = std::min(0.72f, m_entityOpacity + deltaSeconds * 0.7f);
-    } else if (distance > 340.0f) {
-        m_entityBehaviorState = 1;
-        m_entityOpacity = std::min(0.92f, m_entityOpacity + deltaSeconds * 0.9f);
-        // It closes the gap slowly, but shifts sideways if the player is moving toward it.
-        float moveX = dx / std::max(distance, 1.0f);
-        float moveY = dy / std::max(distance, 1.0f);
-        if (playerSpeed > 45.0f && m_entityDecisionTimer < 0.0f) {
-            const float side = nextUnit() > 0.5f ? 1.0f : -1.0f;
-            const float oldX = moveX;
-            moveX = -moveY * side * 0.72f + oldX * 0.28f;
-            moveY = oldX * side * 0.72f + moveY * 0.28f;
-            m_entityDecisionTimer = 0.8f + nextUnit() * 1.6f;
-        }
-        m_entityWorldPosition.x += moveX * 54.0f * deltaSeconds;
-        m_entityWorldPosition.y += moveY * 54.0f * deltaSeconds;
-    } else if (distance > 190.0f) {
-        m_entityBehaviorState = 2;
-        m_entityOpacity = std::min(1.0f, m_entityOpacity + deltaSeconds * 1.8f);
-        // A short, unnerving approach, then it abandons the attack.
-        m_entityWorldPosition.x += dx / std::max(distance, 1.0f) * 115.0f * deltaSeconds;
-        m_entityWorldPosition.y += dy / std::max(distance, 1.0f) * 115.0f * deltaSeconds;
-        if (previousBehaviorState != 2u) m_entityLungeTimer = 0.65f;
-        if (m_entityDecisionTimer <= 0.0f || m_entityLungeTimer < 0.12f) {
-            m_entityBehaviorState = 3;
-            m_entityOpacity = 0.0f;
-            placeHorrorAtUnexpectedPosition();
-            m_entityDecisionTimer = 1.4f + nextUnit() * 2.0f;
-            m_entityLungeTimer = 0.0f;
-        }
-    } else {
-        // It refuses to stay where the player can understand its shape or distance.
-        m_entityBehaviorState = 3;
-        m_entityOpacity = std::max(0.0f, m_entityOpacity - deltaSeconds * 5.0f);
-        if (m_entityDecisionTimer <= 0.0f) {
-            placeHorrorAtUnexpectedPosition();
-            m_entityDecisionTimer = 1.0f + nextUnit() * 2.5f;
-        }
-    }
-    m_entityWorldPosition.x = std::max(90.0f, std::min(2110.0f, m_entityWorldPosition.x));
-    m_entityWorldPosition.y = std::max(90.0f, std::min(1410.0f, m_entityWorldPosition.y));
-    if (m_entityDecisionTimer < -3.0f) m_entityDecisionTimer = 0.4f + nextUnit() * 1.8f;
+    const auto state = m_horrorAI.update(
+        dt,
+        {m_playerWorldPosition.x, m_playerWorldPosition.y},
+        {velocity.x, velocity.y},
+        {m_playerFacing.x, m_playerFacing.y},
+        active,
+        {90.0f, 90.0f},
+        {2110.0f, 1410.0f}
+    );
+    m_entityWorldPosition = cocos2d::CCPoint(state.position.x, state.position.y);
+    m_entityOpacity = state.opacity;
+    if (m_entityMark) m_entityMark->setPosition(m_entityWorldPosition);
 }
 
 void NightmareScene::positionPlayer() {
