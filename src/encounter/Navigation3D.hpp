@@ -15,6 +15,7 @@ public:
     bool valid() const;
     void setBlocked(int x, int z, bool blocked = true);
     bool isBlocked(int x, int z) const;
+    bool hasLineOfSight(Vec3 from, Vec3 to) const;
     std::vector<Vec3> findPath(Vec3 start, Vec3 goal) const;
 
     int width() const { return m_width; }
