@@ -203,6 +203,8 @@ bool NightmareScene::init() {
         m_playerMarker->addChild(playerInk);
         m_playerMarker->setScale(1.22f);
         m_worldLayer->addChild(m_playerMarker, 3);
+        // The 3D avatar replaces the 2D placeholder when the renderer exists.
+        m_playerMarker->setVisible(m_renderer3D == nullptr);
     }
 
     m_playerWorldPosition = cocos2d::CCPoint(1100.0f, 900.0f);
@@ -559,11 +561,24 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
 }
 
 void NightmareScene::positionPlayer() {
-    if (!m_playerMarker || !m_worldLayer) return;
+    if (!m_worldLayer) return;
+    if (m_renderer3D) {
+        const nightmare::world3d::Vec3 position{
+            (m_playerWorldPosition.x - 1100.0f) / 70.0f,
+            0.0f,
+            (900.0f - m_playerWorldPosition.y) / 70.0f
+        };
+        const nightmare::world3d::Vec3 forward{
+            m_playerFacing.x, 0.0f, m_playerFacing.y
+        };
+        m_renderer3D->setPlayerPose(position, forward);
+    }
     auto* director = CCDirector::sharedDirector();
     if (!director) return;
     const auto win = director->getWinSize();
-    m_playerMarker->setPosition(m_playerWorldPosition);
+    if (m_playerMarker && m_playerMarker->isVisible()) {
+        m_playerMarker->setPosition(m_playerWorldPosition);
+    }
     const float minX = std::min(0.0f, win.width - 2200.0f);
     const float minY = std::min(0.0f, win.height - 1500.0f);
     const float cameraX = std::max(minX, std::min(0.0f, win.width * 0.5f - m_playerWorldPosition.x));
