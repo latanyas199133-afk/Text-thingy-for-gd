@@ -159,7 +159,31 @@ bool RendererNode::buildMeshes() {
         {0.11f,0.42f,0.13f},{0.49f,0.35f,0.25f,1.0f}));
     appendMesh(m_playerMesh,GeometryBuilder::makeBox({0.43f,1.03f,0.0f},
         {0.11f,0.42f,0.13f},{0.49f,0.35f,0.25f,1.0f}));
-    return !m_meshes.empty() && m_playerMesh.valid();
+
+    // The Horror is deliberately not humanoid: it is a broken spatial signal
+    // made of disconnected scanline slabs, offset fragments and floating shards.
+    const Color voidInk{0.012f,0.008f,0.025f,0.92f};
+    const Color redTear{0.72f,0.035f,0.09f,0.88f};
+    const Color cyanTear{0.08f,0.68f,0.78f,0.82f};
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({-0.42f,2.18f,0.0f},
+        {0.55f,0.075f,0.10f},voidInk));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({0.52f,1.94f,0.04f},
+        {0.36f,0.065f,0.09f},redTear));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({-0.08f,1.70f,-0.03f},
+        {0.78f,0.09f,0.11f},voidInk));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({-0.62f,1.42f,0.02f},
+        {0.28f,0.055f,0.08f},cyanTear));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({0.28f,1.35f,-0.04f},
+        {0.58f,0.07f,0.10f},redTear));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({-0.18f,1.08f,0.03f},
+        {0.42f,0.06f,0.08f},voidInk));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({-1.02f,2.35f,0.0f},
+        {0.12f,0.16f,0.07f},cyanTear));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({0.94f,1.78f,0.02f},
+        {0.16f,0.11f,0.06f},voidInk));
+    appendMesh(m_horrorMesh,GeometryBuilder::makeBox({0.72f,0.86f,-0.02f},
+        {0.10f,0.22f,0.06f},redTear));
+    return !m_meshes.empty() && m_playerMesh.valid() && m_horrorMesh.valid();
 }
 
 void RendererNode::setPlayerPose(Vec3 position, Vec3 forward) {
@@ -170,6 +194,13 @@ void RendererNode::setPlayerPose(Vec3 position, Vec3 forward) {
     const float length=std::sqrt(forward.x*forward.x+forward.z*forward.z);
     if (length>0.0001f)
         m_playerForward={forward.x/length,0.0f,forward.z/length};
+}
+
+void RendererNode::setHorrorPose(Vec3 position, float opacity) {
+    if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
+        !std::isfinite(position.z) || !std::isfinite(opacity)) return;
+    m_horrorPosition=position;
+    m_horrorOpacity=std::max(0.0f,std::min(1.0f,opacity));
 }
 
 bool RendererNode::ensureProgram() {
@@ -310,6 +341,35 @@ void RendererNode::draw() {
                        GL_UNSIGNED_SHORT,mesh.indices.data());
     }
 
+    if (m_horrorMesh.valid() && m_horrorOpacity > 0.01f) {
+        const float flicker=0.68f+0.32f*std::abs(std::sin(
+            static_cast<float>(CCDirector::sharedDirector()->getTotalFrames())*0.71f));
+        const Mat4 horrorModel=translation(m_horrorPosition);
+        const Mat4 horrorMvp=multiply(viewProjection,horrorModel);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,horrorMvp.v);
+        for (const auto& vertex : m_horrorMesh.vertices) {
+            (void)vertex;
+        }
+        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].position);
+        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].color);
+        // Alpha is baked into a temporary per-frame copy so the base geometry
+        // remains unchanged across fades and scene re-entry.
+        std::vector<Vertex> horrorVertices=m_horrorMesh.vertices;
+        for (auto& vertex : horrorVertices) vertex.color.a*=m_horrorOpacity*flicker;
+        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&horrorVertices[0].position);
+        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
+            static_cast<GLsizei>(sizeof(Vertex)),&horrorVertices[0].color);
+        glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(m_horrorMesh.indices.size()),
+                       GL_UNSIGNED_SHORT,m_horrorMesh.indices.data());
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
     if (m_playerMesh.valid()) {
         glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,playerMvp.v);
         glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
