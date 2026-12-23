@@ -340,6 +340,9 @@ int main() {
         const int cz=static_cast<int>(std::floor(point.z+5.0f));
         assert(!nav.isBlocked(cx,cz));
     }
+    assert(!nav.hasLineOfSight({-5.5f,0.0f,-4.5f},{5.5f,0.0f,4.5f}));
+    assert(nav.hasLineOfSight({-5.5f,0.0f,-4.5f},{-3.5f,0.0f,4.5f}));
+    assert(!nav.hasLineOfSight({-50.0f,0.0f,0.0f},{-3.5f,0.0f,4.5f}));
     nav.setBlocked(5,0);
     nav.setBlocked(5,9);
     assert(nav.findPath({-5.5f,0.0f,-4.5f},{5.5f,0.0f,4.5f}).empty());
