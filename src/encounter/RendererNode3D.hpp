@@ -17,7 +17,7 @@ public:
     void onExit() override;
     void draw() override;
     void setPlayerPose(Vec3 position, Vec3 forward);
-    void setHorrorPose(Vec3 position, float opacity);
+    void setHorrorPose(Vec3 position, float opacity, float timeSeconds);
 
 private:
     bool buildMeshes();
@@ -34,6 +34,9 @@ private:
     Mesh m_horrorMesh;
     Vec3 m_horrorPosition{0.0f, 0.0f, -8.0f};
     float m_horrorOpacity = 0.0f;
+    float m_horrorTime = 0.0f;
+    GLint m_timeLocation = -1;
+    GLint m_glitchLocation = -1;
     Vec3 m_playerPosition{0.0f, 0.0f, 0.0f};
     Vec3 m_playerForward{0.0f, 0.0f, 1.0f};
 };
