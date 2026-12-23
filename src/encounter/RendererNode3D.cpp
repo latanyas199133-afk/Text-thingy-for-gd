@@ -275,143 +275,109 @@ void RendererNode::releaseProgram() {
 void RendererNode::draw() {
     if (m_meshes.empty() || !ensureProgram()) return;
 
-    GLint depthBits=0, oldProgram=0, oldArrayBuffer=0, oldElementBuffer=0;
-    GLint oldViewport[4]{}, oldDepthFunc=GL_LESS;
-    GLint oldBlendSrcRGB=GL_ONE, oldBlendDstRGB=GL_ZERO;
-    GLint oldBlendSrcAlpha=GL_ONE, oldBlendDstAlpha=GL_ZERO;
-    GLint oldCullMode=GL_BACK;
-    GLfloat oldDepthClear=1.0f;
-    GLboolean oldDepthMask=GL_TRUE;
-    const GLboolean depthEnabled=glIsEnabled(GL_DEPTH_TEST);
-    const GLboolean blendEnabled=glIsEnabled(GL_BLEND);
-    const GLboolean cullEnabled=glIsEnabled(GL_CULL_FACE);
-    glGetIntegerv(GL_DEPTH_BITS,&depthBits);
-    if (depthBits<=0) return;
+    // Keep the custom GLES pass deliberately small. Older Android GLES drivers
+    // can be fragile when querying/restoring every vertex-attrib pointer from
+    // Cocos' shared context. We use only attributes 0/1, then reset the small
+    // set of states we changed and invalidate Cocos' GL cache.
+    GLint depthBits = 0;
+    GLint viewport[4]{};
+    glGetIntegerv(GL_DEPTH_BITS, &depthBits);
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    if (depthBits <= 0 || viewport[2] <= 0 || viewport[3] <= 0) return;
 
-    glGetIntegerv(GL_CURRENT_PROGRAM,&oldProgram);
-    glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&oldArrayBuffer);
-    glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING,&oldElementBuffer);
-    glGetIntegerv(GL_VIEWPORT,oldViewport);
-    glGetIntegerv(GL_DEPTH_FUNC,&oldDepthFunc);
-    glGetBooleanv(GL_DEPTH_WRITEMASK,&oldDepthMask);
-    glGetIntegerv(GL_BLEND_SRC_RGB,&oldBlendSrcRGB);
-    glGetIntegerv(GL_BLEND_DST_RGB,&oldBlendDstRGB);
-    glGetIntegerv(GL_BLEND_SRC_ALPHA,&oldBlendSrcAlpha);
-    glGetIntegerv(GL_BLEND_DST_ALPHA,&oldBlendDstAlpha);
-    glGetIntegerv(GL_CULL_FACE_MODE,&oldCullMode);
-    glGetFloatv(GL_DEPTH_CLEAR_VALUE,&oldDepthClear);
-
-    std::array<AttributeState,2> attrs{};
-    for (GLuint i=0;i<2;++i) {
-        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_ENABLED,&attrs[i].enabled);
-        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_SIZE,&attrs[i].size);
-        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_TYPE,&attrs[i].type);
-        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_NORMALIZED,&attrs[i].normalized);
-        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_STRIDE,&attrs[i].stride);
-        glGetVertexAttribiv(i,GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING,&attrs[i].buffer);
-        glGetVertexAttribPointerv(i,GL_VERTEX_ATTRIB_ARRAY_POINTER,&attrs[i].pointer);
-    }
-
-    if (!m_vertexBuffer) glGenBuffers(1,&m_vertexBuffer);
-    if (!m_indexBuffer) glGenBuffers(1,&m_indexBuffer);
+    if (!m_vertexBuffer) glGenBuffers(1, &m_vertexBuffer);
+    if (!m_indexBuffer) glGenBuffers(1, &m_indexBuffer);
     if (!m_vertexBuffer || !m_indexBuffer) {
-        if (m_vertexBuffer) glDeleteBuffers(1,&m_vertexBuffer);
-        if (m_indexBuffer) glDeleteBuffers(1,&m_indexBuffer);
-        m_vertexBuffer=0;
-        m_indexBuffer=0;
+        if (m_vertexBuffer) glDeleteBuffers(1, &m_vertexBuffer);
+        if (m_indexBuffer) glDeleteBuffers(1, &m_indexBuffer);
+        m_vertexBuffer = 0;
+        m_indexBuffer = 0;
         return;
     }
 
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_TRUE);
-    glDisable(GL_BLEND);
     glDisable(GL_CULL_FACE);
     glClearDepthf(1.0f);
     glClear(GL_DEPTH_BUFFER_BIT);
 
-    const float width=static_cast<float>(std::max(oldViewport[2],1));
-    const float height=static_cast<float>(std::max(oldViewport[3],1));
-    const Mat4 projection=perspective(65.0f*kPi/180.0f,width/height,0.1f,120.0f);
+    const float width = static_cast<float>(viewport[2]);
+    const float height = static_cast<float>(viewport[3]);
+    const Mat4 projection = perspective(65.0f * kPi / 180.0f, width / height, 0.1f, 120.0f);
     const Vec3 eye{
-        m_playerPosition.x-m_playerForward.x*7.8f,
-        m_playerPosition.y+6.2f,
-        m_playerPosition.z-m_playerForward.z*7.8f
+        m_playerPosition.x - m_playerForward.x * 7.8f,
+        m_playerPosition.y + 6.2f,
+        m_playerPosition.z - m_playerForward.z * 7.8f
     };
     const Vec3 target{
-        m_playerPosition.x+m_playerForward.x*3.0f,
-        m_playerPosition.y+1.2f,
-        m_playerPosition.z+m_playerForward.z*3.0f
+        m_playerPosition.x + m_playerForward.x * 3.0f,
+        m_playerPosition.y + 1.2f,
+        m_playerPosition.z + m_playerForward.z * 3.0f
     };
-    const Mat4 view=lookAt(eye,target);
-    const Mat4 viewProjection=multiply(projection,view);
-    const float yaw=std::atan2(m_playerForward.x,m_playerForward.z);
-    const Mat4 playerModel=multiply(translation(m_playerPosition),rotationY(yaw));
-    const Mat4 playerMvp=multiply(viewProjection,playerModel);
+    const Mat4 view = lookAt(eye, target);
+    const Mat4 viewProjection = multiply(projection, view);
+    const float yaw = std::atan2(m_playerForward.x, m_playerForward.z);
+    const Mat4 playerModel = multiply(translation(m_playerPosition), rotationY(yaw));
+    const Mat4 playerMvp = multiply(viewProjection, playerModel);
 
     glUseProgram(m_program);
-    glUniform1f(m_timeLocation,m_horrorTime);
-    glBindBuffer(GL_ARRAY_BUFFER,m_vertexBuffer);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m_indexBuffer);
+    glUniform1f(m_timeLocation, m_horrorTime);
+    glBindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexBuffer);
     glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
     glEnableVertexAttribArray(static_cast<GLuint>(m_colorLocation));
 
-    const auto drawMesh=[this](const Mesh& mesh,const Mat4& mvp,float opacity,float glitch) {
+    const auto drawMesh = [this](const Mesh& mesh, const Mat4& mvp,
+                                 float opacity, float glitch) {
         if (!mesh.valid()) return;
         glBufferData(GL_ARRAY_BUFFER,
-            static_cast<GLsizeiptr>(mesh.vertices.size()*sizeof(Vertex)),
-            mesh.vertices.data(),GL_STREAM_DRAW);
+            static_cast<GLsizeiptr>(mesh.vertices.size() * sizeof(Vertex)),
+            mesh.vertices.data(), GL_STREAM_DRAW);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-            static_cast<GLsizeiptr>(mesh.indices.size()*sizeof(std::uint16_t)),
-            mesh.indices.data(),GL_STREAM_DRAW);
-        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),
-            reinterpret_cast<const void*>(offsetof(Vertex,position)));
-        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),
-            reinterpret_cast<const void*>(offsetof(Vertex,color)));
-        glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,mvp.v);
-        glUniform1f(m_opacityLocation,opacity);
-        glUniform1f(m_glitchLocation,glitch);
-        glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(mesh.indices.size()),
-                       GL_UNSIGNED_SHORT,nullptr);
+            static_cast<GLsizeiptr>(mesh.indices.size() * sizeof(std::uint16_t)),
+            mesh.indices.data(), GL_STREAM_DRAW);
+        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation), 3, GL_FLOAT,
+            GL_FALSE, static_cast<GLsizei>(sizeof(Vertex)),
+            reinterpret_cast<const void*>(offsetof(Vertex, position)));
+        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation), 4, GL_FLOAT,
+            GL_FALSE, static_cast<GLsizei>(sizeof(Vertex)),
+            reinterpret_cast<const void*>(offsetof(Vertex, color)));
+        glUniformMatrix4fv(m_mvpLocation, 1, GL_FALSE, mvp.v);
+        glUniform1f(m_opacityLocation, opacity);
+        glUniform1f(m_glitchLocation, glitch);
+        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh.indices.size()),
+                       GL_UNSIGNED_SHORT, nullptr);
     };
 
-    for (const auto& mesh : m_meshes)
-        drawMesh(mesh,viewProjection,1.0f,0.0f);
+    for (const auto& mesh : m_meshes) {
+        drawMesh(mesh, viewProjection, 1.0f, 0.0f);
+    }
 
-    if (m_horrorOpacity>0.01f) {
+    if (m_horrorOpacity > 0.01f) {
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
-        drawMesh(m_horrorMesh,multiply(viewProjection,translation(m_horrorPosition)),
-                 m_horrorOpacity,1.0f);
-        glDepthMask(oldDepthMask);
+        drawMesh(m_horrorMesh,
+            multiply(viewProjection, translation(m_horrorPosition)),
+            m_horrorOpacity, 1.0f);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
     }
 
-    drawMesh(m_playerMesh,playerMvp,1.0f,0.0f);
+    drawMesh(m_playerMesh, playerMvp, 1.0f, 0.0f);
 
-    for (GLuint i=0;i<2;++i) {
-        glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(attrs[i].buffer));
-        glVertexAttribPointer(i,attrs[i].size,static_cast<GLenum>(attrs[i].type),
-            static_cast<GLboolean>(attrs[i].normalized),attrs[i].stride,attrs[i].pointer);
-        if (attrs[i].enabled) glEnableVertexAttribArray(i);
-        else glDisableVertexAttribArray(i);
-    }
-    glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(oldArrayBuffer));
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,static_cast<GLuint>(oldElementBuffer));
-    glUseProgram(static_cast<GLuint>(oldProgram));
-    glDepthFunc(static_cast<GLenum>(oldDepthFunc));
-    glDepthMask(oldDepthMask);
-    if (depthEnabled) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
-    if (blendEnabled) glEnable(GL_BLEND); else glDisable(GL_BLEND);
-    if (cullEnabled) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
-    glCullFace(static_cast<GLenum>(oldCullMode));
-    glBlendFuncSeparate(static_cast<GLenum>(oldBlendSrcRGB),
-        static_cast<GLenum>(oldBlendDstRGB),static_cast<GLenum>(oldBlendSrcAlpha),
-        static_cast<GLenum>(oldBlendDstAlpha));
-    glClearDepthf(oldDepthClear);
-    glViewport(oldViewport[0],oldViewport[1],oldViewport[2],oldViewport[3]);
+    // Return to a neutral Cocos-friendly baseline. Invalidate the engine cache
+    // because this node intentionally uses raw GLES calls.
+    glDisableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
+    glDisableVertexAttribArray(static_cast<GLuint>(m_colorLocation));
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glUseProgram(0);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    glDepthMask(GL_TRUE);
     ccGLInvalidateStateCache();
 }
 
