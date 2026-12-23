@@ -154,6 +154,7 @@ bool NightmareScene::init() {
     // the player, Horror signal, writing markers, and touch UI.
     m_renderer3D = nightmare::world3d::RendererNode::create();
     if (m_renderer3D) m_worldLayer->addChild(m_renderer3D, 1);
+    buildNavigation();
     if (m_entityMark) m_worldLayer->addChild(m_entityMark, 5);
 
     // A more readable little explorer: hood, scarf, jacket, pack, gloves and boots.
@@ -536,6 +537,29 @@ void NightmareScene::buildWorldBackdrop() {
     m_worldLayer->addChild(terrain, 0);
 }
 
+void NightmareScene::buildNavigation() {
+    // The navigation obstacles match the 3D renderer's tree trunks, ruins,
+    // and large stones. Canopies remain traversable; solid bases do not.
+    const auto blockDisc = [this](float x, float z, float radius) {
+        for (int cz=0; cz<m_horrorNavigation.depth(); ++cz) {
+            for (int cx=0; cx<m_horrorNavigation.width(); ++cx) {
+                const float wx=-20.0f+(static_cast<float>(cx)+0.5f);
+                const float wz=-24.0f+(static_cast<float>(cz)+0.5f);
+                const float dx=wx-x, dz=wz-z;
+                if (dx*dx+dz*dz<=radius*radius) m_horrorNavigation.setBlocked(cx,cz);
+            }
+        }
+    };
+    blockDisc(-8.0f,-4.0f,1.45f);
+    blockDisc(-13.0f,-12.0f,1.65f);
+    blockDisc(8.0f,-7.0f,1.55f);
+    blockDisc(14.0f,-16.0f,1.65f);
+    blockDisc(-4.8f,-18.0f,0.85f);
+    blockDisc(5.5f,-21.0f,0.95f);
+    blockDisc(-5.5f,-5.0f,0.95f);
+    blockDisc(5.8f,-10.0f,0.9f);
+}
+
 void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStage stage) {
     const bool active = stage >= nightmare::EncounterStage::FirstContact &&
                         stage <= nightmare::EncounterStage::Hunt;
@@ -558,12 +582,44 @@ void NightmareScene::updateEntityAI(float deltaSeconds, nightmare::EncounterStag
     m_entityWorldPosition = cocos2d::CCPoint(state.position.x, state.position.y);
     m_entityOpacity = state.opacity;
     if (m_renderer3D) {
-        const nightmare::world3d::Vec3 horrorPosition{
+        const nightmare::world3d::Vec3 desiredPosition{
             (state.position.x - 1100.0f) / 70.0f,
             0.0f,
             (900.0f - state.position.y) / 70.0f
         };
-        m_renderer3D->setHorrorPose(horrorPosition, state.opacity);
+        // Vanishing remains an instantaneous supernatural teleport. During
+        // stalking/feints, the signal follows an A* route around solid scenery.
+        if (state.behavior == nightmare::HorrorBehavior::Vanishing) {
+            m_horrorNavPosition=desiredPosition;
+            m_horrorPath.clear();
+            m_horrorPathIndex=0;
+            m_horrorRepathTimer=0.0f;
+        } else {
+            m_horrorRepathTimer-=dt;
+            const float goalDx=desiredPosition.x-m_horrorLastGoal.x;
+            const float goalDz=desiredPosition.z-m_horrorLastGoal.z;
+            if (m_horrorRepathTimer<=0.0f || goalDx*goalDx+goalDz*goalDz>2.25f) {
+                m_horrorLastGoal=desiredPosition;
+                m_horrorPath=m_horrorNavigation.findPath(m_horrorNavPosition,desiredPosition);
+                m_horrorPathIndex=m_horrorPath.size()>1 ? 1u : 0u;
+                m_horrorRepathTimer=0.28f;
+            }
+            if (!m_horrorPath.empty() && m_horrorPathIndex<m_horrorPath.size()) {
+                auto waypoint=m_horrorPath[m_horrorPathIndex];
+                const float dx=waypoint.x-m_horrorNavPosition.x;
+                const float dz=waypoint.z-m_horrorNavPosition.z;
+                const float distance=std::sqrt(dx*dx+dz*dz);
+                const float travel=4.2f*dt;
+                if (distance<=std::max(travel,0.12f)) {
+                    m_horrorNavPosition=waypoint;
+                    if (m_horrorPathIndex+1<m_horrorPath.size()) ++m_horrorPathIndex;
+                } else if (distance>0.0001f) {
+                    m_horrorNavPosition.x+=dx/distance*travel;
+                    m_horrorNavPosition.z+=dz/distance*travel;
+                }
+            }
+        }
+        m_renderer3D->setHorrorPose(m_horrorNavPosition, state.opacity);
         if (m_entityMark) m_entityMark->setVisible(false);
     } else if (m_entityMark) {
         m_entityMark->setVisible(true);
