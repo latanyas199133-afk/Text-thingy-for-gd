@@ -25,6 +25,8 @@ private:
     void releaseProgram();
 
     GLuint m_program = 0;
+    GLuint m_vertexBuffer = 0;
+    GLuint m_indexBuffer = 0;
     GLint m_mvpLocation = -1;
     GLint m_positionLocation = -1;
     GLint m_colorLocation = -1;
