@@ -209,8 +209,8 @@ bool RendererNode::ensureProgram() {
         "attribute vec3 a_position; attribute vec4 a_color; uniform mat4 u_mvp; "
         "varying vec4 v_color; void main(){ gl_Position=u_mvp*vec4(a_position,1.0); v_color=a_color; }";
     static constexpr char fragmentSource[] =
-        "precision mediump float; varying vec4 v_color; "
-        "void main(){ gl_FragColor=v_color; }";
+        "precision mediump float; varying vec4 v_color; uniform float u_opacity; "
+        "void main(){ gl_FragColor=vec4(v_color.rgb,v_color.a*u_opacity); }";
     const GLuint vs=compileShader(GL_VERTEX_SHADER,vertexSource);
     const GLuint fs=compileShader(GL_FRAGMENT_SHADER,fragmentSource);
     if (!vs || !fs) {
@@ -238,7 +238,8 @@ bool RendererNode::ensureProgram() {
     }
     m_program=program;
     m_mvpLocation=glGetUniformLocation(program,"u_mvp");
-    if (m_mvpLocation < 0) {
+    m_opacityLocation=glGetUniformLocation(program,"u_opacity");
+    if (m_mvpLocation < 0 || m_opacityLocation < 0) {
         glDeleteProgram(program);
         m_program=0;
         return false;
@@ -252,6 +253,7 @@ void RendererNode::releaseProgram() {
     if (m_program) glDeleteProgram(m_program);
     m_program=0;
     m_mvpLocation=-1;
+    m_opacityLocation=-1;
 }
 
 void RendererNode::draw() {
@@ -326,6 +328,7 @@ void RendererNode::draw() {
 
     glUseProgram(m_program);
     glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,viewProjection.v);
+    glUniform1f(m_opacityLocation,1.0f);
     glBindBuffer(GL_ARRAY_BUFFER,0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
     glEnableVertexAttribArray(static_cast<GLuint>(m_positionLocation));
@@ -342,33 +345,22 @@ void RendererNode::draw() {
     }
 
     if (m_horrorMesh.valid() && m_horrorOpacity > 0.01f) {
-        const float flicker=0.68f+0.32f*std::abs(std::sin(
-            static_cast<float>(CCDirector::sharedDirector()->getTotalFrames())*0.71f));
         const Mat4 horrorModel=translation(m_horrorPosition);
         const Mat4 horrorMvp=multiply(viewProjection,horrorModel);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
         glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,horrorMvp.v);
-        for (const auto& vertex : m_horrorMesh.vertices) {
-            (void)vertex;
-        }
+        glUniform1f(m_opacityLocation,m_horrorOpacity);
         glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
             static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].position);
         glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
             static_cast<GLsizei>(sizeof(Vertex)),&m_horrorMesh.vertices[0].color);
-        // Alpha is baked into a temporary per-frame copy so the base geometry
-        // remains unchanged across fades and scene re-entry.
-        std::vector<Vertex> horrorVertices=m_horrorMesh.vertices;
-        for (auto& vertex : horrorVertices) vertex.color.a*=m_horrorOpacity*flicker;
-        glVertexAttribPointer(static_cast<GLuint>(m_positionLocation),3,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&horrorVertices[0].position);
-        glVertexAttribPointer(static_cast<GLuint>(m_colorLocation),4,GL_FLOAT,GL_FALSE,
-            static_cast<GLsizei>(sizeof(Vertex)),&horrorVertices[0].color);
         glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(m_horrorMesh.indices.size()),
                        GL_UNSIGNED_SHORT,m_horrorMesh.indices.data());
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
+        glUniform1f(m_opacityLocation,1.0f);
     }
     if (m_playerMesh.valid()) {
         glUniformMatrix4fv(m_mvpLocation,1,GL_FALSE,playerMvp.v);
