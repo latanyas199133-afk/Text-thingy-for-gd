@@ -16,6 +16,7 @@ public:
     void onEnter() override;
     void onExit() override;
     void draw() override;
+    void setPlayerPose(Vec3 position, Vec3 forward);
 
 private:
     bool buildMeshes();
@@ -27,6 +28,9 @@ private:
     GLint m_positionLocation = -1;
     GLint m_colorLocation = -1;
     std::vector<Mesh> m_meshes;
+    Mesh m_playerMesh;
+    Vec3 m_playerPosition{0.0f, 0.0f, 0.0f};
+    Vec3 m_playerForward{0.0f, 0.0f, 1.0f};
 };
 
 } // namespace nightmare::world3d
