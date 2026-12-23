@@ -4,6 +4,7 @@
 
 #include "EncounterController.hpp"
 #include "HorrorAI.hpp"
+#include "RendererNode3D.hpp"
 #include "MysteryNotebook.hpp"
 #include "SceneLifecycle.hpp"
 
@@ -47,6 +48,7 @@ private:
     cocos2d::CCLabelBMFont* m_stabilityLabel = nullptr;
     cocos2d::CCLabelBMFont* m_notebookLabel = nullptr;
     cocos2d::CCNode* m_worldLayer = nullptr;
+    nightmare::world3d::RendererNode* m_renderer3D = nullptr;
     CCMenuItemSpriteExtra* m_readButton = nullptr;
     cocos2d::CCDrawNode* m_joystickBase = nullptr;
     cocos2d::CCDrawNode* m_joystickKnob = nullptr;
