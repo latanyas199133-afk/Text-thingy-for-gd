@@ -1,6 +1,7 @@
 #include "encounter/EncounterController.hpp"
 #include "encounter/HorrorAI.hpp"
 #include "encounter/World3D.hpp"
+#include "encounter/WorldGeometry3D.hpp"
 #include "encounter/SceneLifecycle.hpp"
 #include "encounter/MysteryNotebook.hpp"
 #include "encounter/AncientWritingArchive.hpp"
@@ -33,6 +34,31 @@ int main() {
     camera3d.setPosition({0.0f, 0.0f, 5.0f});
     camera3d.setTarget({0.0f, 0.0f, 0.0f});
     assert(nightmare::world3d::distance({0.0f, 0.0f, 0.0f}, {3.0f, 4.0f, 0.0f}) == 5.0f);
+
+    // Indexed 3D primitives must contain finite vertices and valid triangles.
+    using nightmare::world3d::Color;
+    const auto ground3d = nightmare::world3d::GeometryBuilder::makeGround(
+        30.0f, Color{0.08f, 0.19f, 0.12f, 1.0f});
+    const auto tree3d = nightmare::world3d::GeometryBuilder::makeTree(
+        {-4.0f, 0.0f, -6.0f}, 3.5f, 5.0f, 1.8f,
+        Color{0.2f,0.1f,0.05f,1.0f}, Color{0.04f,0.24f,0.1f,1.0f});
+    const auto pillar3d = nightmare::world3d::GeometryBuilder::makePillar(
+        {2.0f,0.0f,-8.0f}, 1.5f, 4.0f, Color{0.3f,0.31f,0.28f,1.0f});
+    assert(ground3d.valid() && ground3d.indices.size() == 6u);
+    assert(tree3d.valid() && tree3d.vertices.size() > 30u);
+    assert(pillar3d.valid() && pillar3d.indices.size() > 36u);
+    assert(!nightmare::world3d::GeometryBuilder::makeGround(-1.0f, {}).valid());
+    assert(!nightmare::world3d::GeometryBuilder::makeTree(
+        {}, 0.0f, 1.0f, 1.0f, {}, {}).valid());
+    const auto landmarks3d = nightmare::world3d::makeForestLandmarks();
+    assert(landmarks3d.size() >= 8u);
+    bool hasTree = false;
+    bool hasRuins = false;
+    for (const auto& landmark : landmarks3d) {
+        hasTree = hasTree || landmark.kind == nightmare::world3d::WorldLandmark::Kind::Tree;
+        hasRuins = hasRuins || landmark.kind == nightmare::world3d::WorldLandmark::Kind::RuinedPillar;
+    }
+    assert(hasTree && hasRuins);
 
     // Only one arena may be open at a time; closing permits a fresh open.
     assert(nightmare::SceneLifecycle::tryOpen());
