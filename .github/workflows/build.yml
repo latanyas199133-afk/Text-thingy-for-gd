@@ -2,7 +2,7 @@ name: Build and test Nightmare Engine
 
 on:
   push:
-    branches: ["nightmare-engine-prototype", "nightmare-engine-visual-pass", "nightmare-engine-joystick-polish", "nightmare-engine-controls-visual-fix", "nightmare-engine-ai-world-pass", "nightmare-engine-ai-world-pass-fix", "nightmare-engine-3d-foundation"]
+    branches: ["nightmare-engine-prototype", "nightmare-engine-visual-pass", "nightmare-engine-joystick-polish", "nightmare-engine-controls-visual-fix", "nightmare-engine-ai-world-pass", "nightmare-engine-ai-world-pass-fix", "nightmare-engine-3d-foundation", "nightmare-engine-3d-geometry"]
   workflow_dispatch:
 
 concurrency:
@@ -20,7 +20,7 @@ jobs:
       - name: Compile encounter tests
         run: |
           g++ -std=c++23 -Wall -Wextra -Werror -pedantic \
-            -Isrc tests/encounter_tests.cpp src/encounter/EncounterController.cpp src/encounter/HorrorAI.cpp src/encounter/World3D.cpp \
+            -Isrc tests/encounter_tests.cpp src/encounter/EncounterController.cpp src/encounter/HorrorAI.cpp src/encounter/World3D.cpp src/encounter/WorldGeometry3D.cpp \
             -o encounter-tests
       - name: Run encounter tests
         run: ./encounter-tests
