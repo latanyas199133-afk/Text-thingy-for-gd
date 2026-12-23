@@ -1,4 +1,5 @@
 #include "encounter/EncounterController.hpp"
+#include "encounter/HorrorAI.hpp"
 #include "encounter/SceneLifecycle.hpp"
 #include "encounter/MysteryNotebook.hpp"
 #include "encounter/AncientWritingArchive.hpp"
